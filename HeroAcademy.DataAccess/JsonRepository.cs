@@ -34,6 +34,7 @@ public abstract class JsonRepository
         {
             // Accept the French property names used in the assignment's JSON example,
             // while all new writes use a single, English schema.
+            if (!File.Exists(FilePath)) File.WriteAllText(FilePath, "[]");
             JsonNode? document = JsonNode.Parse(File.ReadAllText(FilePath));
             if (document is not JsonArray rows) throw new JsonException("Expected an array.");
             foreach (JsonNode? node in rows)
@@ -46,6 +47,7 @@ public abstract class JsonRepository
                 NormalizeEnum(row, "HeroClass");
                 NormalizeEnum(row, "Type");
                 NormalizeEnum(row, "RequiredVenue");
+                ValidateShape(row, listType);
             }
             IList? result = JsonSerializer.Deserialize(document.ToJsonString(), listType, Options) as IList;
             if (result == null) throw new JsonException("Expected a list.");
@@ -53,10 +55,10 @@ public abstract class JsonRepository
             foreach (Entity entity in result)
             {
                 if (entity.Id < 1 || !ids.Add(entity.Id)) throw new JsonException("Identifiers must be positive and unique.");
-                if (entity is Mentor mentor && (mentor.Name == null || mentor.Nickname == null)) throw new JsonException("Mentor text cannot be null.");
-                if (entity is Discipline discipline && discipline.Name == null) throw new JsonException("Discipline name cannot be null.");
-                if (entity is Venue venue && venue.Name == null) throw new JsonException("Venue name cannot be null.");
-                if (entity is Training training && training.CancellationReason == null) throw new JsonException("Cancellation reason cannot be null.");
+                if (entity is Mentor mentor && (mentor.Name == null || mentor.Nickname == null || !Enum.IsDefined(mentor.HeroClass))) throw new JsonException("Mentor text or hero class is invalid.");
+                if (entity is Discipline discipline && (discipline.Name == null || !Enum.IsDefined(discipline.HeroClass) || !Enum.IsDefined(discipline.RequiredVenue))) throw new JsonException("Discipline name or enum is invalid.");
+                if (entity is Venue venue && (venue.Name == null || !Enum.IsDefined(venue.Type))) throw new JsonException("Venue name or type is invalid.");
+                if (entity is Training training && (training.CancellationReason == null || !Enum.IsDefined(training.WeekDay) || !Enum.IsDefined(training.Status))) throw new JsonException("Training reason or enum is invalid.");
             }
             return result;
         }
@@ -122,6 +124,23 @@ public abstract class JsonRepository
                 return;
             }
             throw new InvalidOperationException($"Record #{id} no longer exists in '{FilePath}'.");
+        }
+    }
+
+    private static void ValidateShape(JsonObject row, Type listType)
+    {
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (KeyValuePair<string, JsonNode?> property in row)
+            if (!names.Add(property.Key)) throw new JsonException($"Duplicate field '{property.Key}'.");
+        string[] fields;
+        if (listType == typeof(List<Mentor>)) fields = new[] { "Id", "Name", "HeroClass", "Level", "MaxEndurance" };
+        else if (listType == typeof(List<Discipline>)) fields = new[] { "Id", "Name", "HeroClass", "Apprentices", "RequiredVenue", "HoursPerWeek" };
+        else if (listType == typeof(List<Venue>)) fields = new[] { "Id", "Name", "Type", "Capacity" };
+        else fields = new[] { "Id", "DisciplineId", "MentorId", "VenueId", "WeekDay", "StartTime", "EndTime", "Status" };
+        foreach (string field in fields)
+        {
+            string? key = Key(row, field);
+            if (key == null || row[key] == null) throw new JsonException($"Required field '{field}' is missing or null.");
         }
     }
 
