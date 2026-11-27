@@ -32,7 +32,7 @@ public sealed class Tile : PaintedControl
     }
     protected override void Draw(Graphics g)
     {
-        Surface(g, BoundsInside, Theme.Field, Theme.Panel, hover || Focused ? Theme.Gold : Theme.Border);
+        Painter.RoundedRectangle(g, BoundsInside, Theme.Field, Theme.Panel, hover || Focused ? Theme.Gold : Theme.Border);
         int third = Height / 3;
         CaptionText(g, symbol, new(4, 4, Width-8, third), Theme.Symbol, Theme.Gold, true);
         CaptionText(g, title, new(4, third, Width-8, third), Theme.Section, Theme.LightGold, true);

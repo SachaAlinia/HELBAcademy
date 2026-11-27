@@ -21,9 +21,11 @@ public sealed class RoadmapTests : AcademyTestBase
         Academy.Trainings.Cancel(cancelled, "Archive closed.");
         string folder = Path.Combine(DataDirectory, "Exports");
 
-        var paths = Academy.Roadmaps.Export(folder);
+        int count = Academy.Export.ExportMentorSchedules(folder);
+        string[] paths = Directory.GetFiles(folder, "*.csv");
 
-        Assert.Equal(2, paths.Count);
+        Assert.Equal(2, count);
+        Assert.Equal(count, paths.Length);
         string mentorPath = "";
         foreach (string path in paths)
         {
@@ -35,8 +37,8 @@ public sealed class RoadmapTests : AcademyTestBase
         Assert.NotEqual("", mentorPath);
         string[] rows = File.ReadAllLines(mentorPath, Encoding.UTF8);
         Assert.Equal(3, rows.Length);
-        Assert.Equal("Jour;Début;Fin;Discipline;Lieu", rows[0]);
-        Assert.Equal("\"Lundi\";08:00;09:00;\"Copper; \"\"Blades\"\"\";\"Arena \"\"North\"\"; East\"", rows[1]);
-        Assert.StartsWith("\"Vendredi\";10:00;11:00;", rows[2]);
+        Assert.Equal("\"Jour\";\"Début\";\"Fin\";\"Discipline\";\"Lieu\"", rows[0]);
+        Assert.Equal("\"Lundi\";\"08:00\";\"09:00\";\"Copper; \"\"Blades\"\"\";\"Arena \"\"North\"\"; East\"", rows[1]);
+        Assert.StartsWith("\"Vendredi\";\"10:00\";\"11:00\";", rows[2]);
     }
 }

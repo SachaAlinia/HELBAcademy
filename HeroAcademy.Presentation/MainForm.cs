@@ -21,7 +21,7 @@ public partial class MainForm : Form
 
     private void RefreshPrestige()
     {
-        decimal prestige = _academy.Statistics.GetSnapshot().Prestige;
+        decimal prestige = _academy.Dashboard.Prestige();
         lblPrestige.Text = prestige.ToString("0.#") + " prestige";
         if (_prestigeLoaded && prestige > _lastPrestige) Sounds.Fanfare();
         _lastPrestige = prestige;
@@ -46,7 +46,7 @@ public partial class MainForm : Form
     private void OpenVenues() { OpenWindow(new VenuesForm(_academy)); }
     private void OpenTrainings() { OpenWindow(new TrainingsForm(_academy)); }
     private void OpenCalendar() { OpenWindow(new CalendarForm(_academy)); }
-    private void OpenGuild() { OpenWindow(new GuildForm(_academy)); }
+    private void OpenGuild() { OpenWindow(new DashboardForm(_academy)); }
 
     private void ExportRoadmaps()
     {
@@ -55,9 +55,9 @@ public partial class MainForm : Form
             dialog.Description = "Choose where to save mentor roadmaps";
             dialog.UseDescriptionForTitle = true;
             if (dialog.ShowDialog(this) != DialogResult.OK) return;
-            var files = _academy.Roadmaps.Export(dialog.SelectedPath);
+            int count = _academy.Export.ExportMentorSchedules(dialog.SelectedPath);
             Sounds.Success();
-            MessageBox.Show(this, files.Count + " mentor roadmaps exported.", "Export complete",
+            MessageBox.Show(this, count + " mentor roadmaps exported.", "Export complete",
             MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
     }

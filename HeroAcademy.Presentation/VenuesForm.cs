@@ -71,7 +71,7 @@ public partial class VenuesForm : Form
             cmbType.SelectedIndex = (int)item.Type;
             numCapacity.Value = item.Capacity;
             gauge.Caption = "Weekly occupation";
-            gauge.Value = _academy.Venues.PlannedHours(item.Id);
+            gauge.Value = _academy.Venues.BookedHours(item.Id);
             gauge.Maximum = 50;
             btnDelete.Enabled = true;
         }

@@ -9,7 +9,7 @@ public sealed class GuildTests : AcademyTestBase
     [Fact]
     public void NoTrainingAwardsOnlyRestedMentorsAnd250Prestige()
     {
-        var snapshot = Academy.Statistics.GetSnapshot();
+        var snapshot = Academy.Dashboard.GetSnapshot();
         Assert.Equal(250m, snapshot.Prestige);
         Assert.Equal(0m, snapshot.PlannedHours);
         Assert.Equal(0, snapshot.PlannedTrainings);
@@ -19,9 +19,9 @@ public sealed class GuildTests : AcademyTestBase
     public void CancelledSessionsDoNotContributeToPrestige()
     {
         int id = Schedule(Session());
-        Assert.Equal(270m, Academy.Statistics.GetSnapshot().Prestige);
+        Assert.Equal(270m, Academy.Dashboard.GetSnapshot().Prestige);
         Academy.Trainings.Cancel(id, "Mentor absent.");
-        Assert.Equal(250m, Academy.Statistics.GetSnapshot().Prestige);
+        Assert.Equal(250m, Academy.Dashboard.GetSnapshot().Prestige);
     }
 }
 
@@ -42,7 +42,7 @@ public sealed class SeedDataTests : IDisposable
         foreach (var training in trainings)
             if (training.IsCancelled) cancelled++;
         Assert.Equal(4, cancelled);
-        var snapshot = academy.Statistics.GetSnapshot();
+        var snapshot = academy.Dashboard.GetSnapshot();
         Assert.Equal(26, snapshot.PlannedTrainings);
         Assert.Equal(45m, snapshot.PlannedHours);
         // 950 = 45 × 10 + 2 × 250: exactly two achievements.
@@ -66,7 +66,7 @@ public sealed class SeedDataTests : IDisposable
             replay.Trainings.Schedule(training);
         }
         Assert.Equal(26, replay.Trainings.GetAll().Count);
-        Assert.Equal(950m, replay.Statistics.GetSnapshot().Prestige);
+        Assert.Equal(950m, replay.Dashboard.GetSnapshot().Prestige);
     }
 
     private Academy OpenSeed()

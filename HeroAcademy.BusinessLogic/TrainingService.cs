@@ -126,7 +126,7 @@ public sealed class TrainingService
     {
         var errors = new List<string>();
         if (!Enum.IsDefined(training.WeekDay)) errors.Add("R1: Training must take place from Monday to Friday.");
-        if (training.StartTime < Timetable.Start || training.EndTime > Timetable.End || training.StartTime >= training.EndTime || !Timetable.IsSlot(training.StartTime) || !Timetable.IsSlot(training.EndTime))
+        if (training.StartTime < Timetable.Opening || training.EndTime > Timetable.Closing || training.StartTime >= training.EndTime || !Timetable.IsSlot(training.StartTime) || !Timetable.IsSlot(training.EndTime))
             errors.Add("R1: Training must start before it ends, between 08:00 and 18:00, on half-hour boundaries.");
         Mentor? mentor = _store.Mentors.GetById(training.MentorId);
         Discipline? discipline = _store.Disciplines.GetById(training.DisciplineId);

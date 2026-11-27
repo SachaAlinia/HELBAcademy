@@ -1,6 +1,6 @@
 namespace HeroAcademy.Presentation;
 
-partial class GuildForm
+partial class DashboardForm
 {
     private Panel dashboard = null!;
     private Label prestige = null!;
@@ -22,7 +22,7 @@ partial class GuildForm
         Controls.Add(dashboard);
         Controls.Add(prestige);
         Controls.Add(title);
-        Load += OpenGuild;
+        Load += OpenDashboard;
         Text = "Guild board";
         ClientSize = new Size(750, 690);
         MinimumSize = new Size(520, 400);

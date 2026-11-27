@@ -1,0 +1,132 @@
+using HeroAcademy.DataAccess;
+using HeroAcademy.Models;
+namespace HeroAcademy.BusinessLogic;
+
+public sealed class Achievement
+{
+    public string Title { get; set; } = "";
+    public string Description { get; set; } = "";
+    public bool Unlocked { get; set; }
+}
+
+public sealed class Measure
+{
+    public string Name { get; set; } = "";
+    public decimal Value { get; set; }
+    public decimal Maximum { get; set; }
+}
+
+public sealed class DashboardSnapshot
+{
+    public decimal Prestige { get; set; }
+    public decimal PlannedHours { get; set; }
+    public int PlannedTrainings { get; set; }
+    public int UnlockedAchievements { get; set; }
+    public List<Achievement> Achievements { get; set; } = new List<Achievement>();
+    public List<Measure> Mentors { get; set; } = new List<Measure>();
+    public List<Measure> Venues { get; set; } = new List<Measure>();
+    public List<Measure> IncompleteDisciplines { get; set; } = new List<Measure>();
+}
+
+public sealed class DashboardService
+{
+    private readonly DataStore _store;
+    public DashboardService(DataStore store) { _store = store; }
+
+    public List<Measure> MentorEndurance()
+    {
+        var measures = new List<Measure>();
+        foreach (Mentor mentor in _store.Mentors.GetAll())
+            measures.Add(new Measure { Name = mentor.Name, Value = CatalogRules.Hours(_store, mentor.Id, "mentor"), Maximum = mentor.MaxEndurance });
+        return measures;
+    }
+
+    public List<Measure> VenueOccupancy()
+    {
+        var measures = new List<Measure>();
+        foreach (Venue venue in _store.Venues.GetAll())
+            measures.Add(new Measure { Name = venue.Name, Value = CatalogRules.Hours(_store, venue.Id, "venue"), Maximum = Timetable.OpeningHoursPerWeek });
+        return measures;
+    }
+
+    public List<Measure> IncompleteDisciplines()
+    {
+        var measures = new List<Measure>();
+        foreach (Discipline discipline in _store.Disciplines.GetAll())
+        {
+            decimal hours = CatalogRules.Hours(_store, discipline.Id, "discipline");
+            if (hours < discipline.HoursPerWeek)
+                measures.Add(new Measure { Name = discipline.Name, Value = hours, Maximum = discipline.HoursPerWeek });
+        }
+        return measures;
+    }
+
+    public List<Achievement> Achievements()
+    {
+        List<Measure> mentors = MentorEndurance();
+        List<Measure> venues = VenueOccupancy();
+        return EvaluateAchievements(mentors, venues, IncompleteDisciplines(), PlannedTrainings());
+    }
+
+    public decimal Prestige()
+    {
+        decimal hours = 0;
+        foreach (Training training in _store.Trainings.GetAll())
+            if (!training.IsCancelled) hours += training.DurationHours;
+        return CalculatePrestige(hours, Achievements());
+    }
+
+    public DashboardSnapshot GetSnapshot()
+    {
+        var stats = new DashboardSnapshot();
+        foreach (Training training in _store.Trainings.GetAll())
+        {
+            if (training.IsCancelled) continue;
+            stats.PlannedTrainings++;
+            stats.PlannedHours += training.DurationHours;
+        }
+        stats.Mentors = MentorEndurance();
+        stats.Venues = VenueOccupancy();
+        stats.IncompleteDisciplines = IncompleteDisciplines();
+        stats.Achievements = EvaluateAchievements(stats.Mentors, stats.Venues, stats.IncompleteDisciplines, stats.PlannedTrainings);
+        foreach (Achievement achievement in stats.Achievements)
+            if (achievement.Unlocked) stats.UnlockedAchievements++;
+        stats.Prestige = CalculatePrestige(stats.PlannedHours, stats.Achievements);
+        return stats;
+    }
+
+    private int PlannedTrainings()
+    {
+        int count = 0;
+        foreach (Training training in _store.Trainings.GetAll())
+            if (!training.IsCancelled) count++;
+        return count;
+    }
+
+    private List<Achievement> EvaluateAchievements(List<Measure> mentors, List<Measure> venues, List<Measure> incompleteDisciplines, int plannedTrainings)
+    {
+        // Empty catalogues do not unlock completion/usage achievements. Rested mentors
+        // is deliberately true with no training, as specified for the initial prestige.
+        bool rested = true;
+        foreach (Measure mentor in mentors)
+            if (mentor.Value > mentor.Maximum * 0.8m) rested = false;
+        bool allVenuesUsed = venues.Count > 0;
+        foreach (Measure venue in venues)
+            if (venue.Value == 0) allVenuesUsed = false;
+        return new List<Achievement>
+        {
+            new Achievement { Title = "Complete grimoire", Description = "Fill every discipline's weekly training hours.", Unlocked = _store.Disciplines.GetAll().Count > 0 && incompleteDisciplines.Count == 0 },
+            new Achievement { Title = "Rested mentors", Description = "Keep every mentor at 80% endurance or below.", Unlocked = rested },
+            new Achievement { Title = "Every venue serves", Description = "Plan at least one training session in every venue.", Unlocked = allVenuesUsed },
+            new Achievement { Title = "Thriving academy", Description = "Plan at least 25 training sessions.", Unlocked = plannedTrainings >= 25 }
+        };
+    }
+
+    private static decimal CalculatePrestige(decimal hours, List<Achievement> achievements)
+    {
+        decimal prestige = 10 * hours;
+        foreach (Achievement achievement in achievements)
+            if (achievement.Unlocked) prestige += 250;
+        return prestige;
+    }
+}

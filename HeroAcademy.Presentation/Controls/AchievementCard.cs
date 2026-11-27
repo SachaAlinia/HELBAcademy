@@ -12,7 +12,7 @@ public sealed class AchievementCard : PaintedControl
     protected override void Draw(Graphics g)
     {
         Color ink = unlocked ? Theme.LightGold : Theme.Muted;
-        Surface(g, BoundsInside, unlocked ? Color.FromArgb(75,59,45) : Theme.Field, Theme.Panel, unlocked ? Theme.Gold : Theme.Border);
+        Painter.RoundedRectangle(g, BoundsInside, unlocked ? Color.FromArgb(75,59,45) : Theme.Field, Theme.Panel, unlocked ? Theme.Gold : Theme.Border);
         CaptionText(g, unlocked ? "★" : "☆", new(7,0,44,Height), Theme.Symbol, ink, true);
         CaptionText(g, title, new(55,3,Width-61,Height/2), Theme.Section, ink);
         CaptionText(g, description, new(55,Height/2,Width-61,Height/2-3), Font, Theme.Text);

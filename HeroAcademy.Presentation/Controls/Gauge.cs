@@ -21,10 +21,10 @@ public sealed class Gauge : PaintedControl
         CaptionText(g, caption, new(0,0,Width-right,Height-13), Font, Theme.Text);
         CaptionText(g, amounts, new(Width-right,0,right,Height-13), Font, Theme.LightGold);
         RectangleF bar = new(2, Height-12, Width-5, 9);
-        Surface(g, bar, Theme.Panel, Theme.Field, Theme.Border, 4);
+        Painter.RoundedRectangle(g, bar, Theme.Panel, Theme.Field, Theme.Border, 4);
         bar.Width *= (float)ratio;
         Color color = mode == GaugeMode.Progression ? Theme.Gold :
             ratio < .6m ? Color.SeaGreen : ratio < .85m ? Color.DarkOrange : Color.IndianRed;
-        Surface(g, bar, color, color, color, 4);
+        Painter.RoundedRectangle(g, bar, color, color, color, 4);
     }
 }

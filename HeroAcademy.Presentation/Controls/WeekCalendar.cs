@@ -66,7 +66,7 @@ public sealed class WeekCalendar : PaintedControl
             Rectangle rect = new((int)(left + placement.Lane*laneWidth)+2, (int)(top+start*slotHeight)+1,
                 Math.Max(1,(int)laneWidth-4), Math.Max(2,(int)(2*(float)session.DurationHours*slotHeight)-2));
             Color fill = session.IsCancelled ? Theme.Field : Theme.ClassColor(session.HeroClass);
-            Surface(g, rect, fill, ControlPaint.Dark(fill), session.IsCancelled ? Theme.Muted : fill, 5, session.IsCancelled);
+            Painter.RoundedRectangle(g, rect, fill, ControlPaint.Dark(fill), session.IsCancelled ? Theme.Muted : fill, 5, session.IsCancelled);
             CaptionText(g, session.DisciplineName, Rectangle.Inflate(rect,-2,0), Font, Color.White);
             cards.Add((rect,session));
         }

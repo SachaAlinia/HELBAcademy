@@ -119,7 +119,7 @@ public sealed class VenueService
     public VenueService(DataStore store) { _store = store; }
     public List<Venue> GetAll() { return _store.Venues.GetAll(); }
     public Venue? GetById(int id) { return _store.Venues.GetById(id); }
-    public decimal PlannedHours(int id) { return CatalogRules.Hours(_store, id, "venue"); }
+    public decimal BookedHours(int id) { return CatalogRules.Hours(_store, id, "venue"); }
     public List<Venue> Search(string query, VenueType? type = null)
     {
         var result = new List<Venue>();

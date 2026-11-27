@@ -8,8 +8,8 @@ public sealed class Academy
     public DisciplineService Disciplines { get; }
     public VenueService Venues { get; }
     public TrainingService Trainings { get; }
-    public StatisticsService Statistics { get; }
-    public RoadmapService Roadmaps { get; }
+    public DashboardService Dashboard { get; }
+    public ExportService Export { get; }
 
     public Academy(string dataDirectory)
     {
@@ -18,7 +18,7 @@ public sealed class Academy
         Disciplines = new DisciplineService(store);
         Venues = new VenueService(store);
         Trainings = new TrainingService(store);
-        Statistics = new StatisticsService(store);
-        Roadmaps = new RoadmapService(store);
+        Dashboard = new DashboardService(store);
+        Export = new ExportService(store);
     }
 }
