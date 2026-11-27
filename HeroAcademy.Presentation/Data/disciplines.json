@@ -1,0 +1,82 @@
+[
+  {
+    "Name": "Swordsmanship",
+    "HeroClass": "Warrior",
+    "Apprentices": 28,
+    "RequiredVenue": "Arena",
+    "HoursPerWeek": 6,
+    "Id": 1
+  },
+  {
+    "Name": "Shield craft",
+    "HeroClass": "Warrior",
+    "Apprentices": 50,
+    "RequiredVenue": "Arena",
+    "HoursPerWeek": 6,
+    "Id": 2
+  },
+  {
+    "Name": "Fireballs",
+    "HeroClass": "Mage",
+    "Apprentices": 22,
+    "RequiredVenue": "Library",
+    "HoursPerWeek": 5,
+    "Id": 3
+  },
+  {
+    "Name": "Ancient runes",
+    "HeroClass": "Mage",
+    "Apprentices": 28,
+    "RequiredVenue": "Library",
+    "HoursPerWeek": 4,
+    "Id": 4
+  },
+  {
+    "Name": "Archery",
+    "HeroClass": "Ranger",
+    "Apprentices": 35,
+    "RequiredVenue": "Forest",
+    "HoursPerWeek": 5,
+    "Id": 5
+  },
+  {
+    "Name": "Tracking",
+    "HeroClass": "Ranger",
+    "Apprentices": 18,
+    "RequiredVenue": "Forest",
+    "HoursPerWeek": 3,
+    "Id": 6
+  },
+  {
+    "Name": "Weapon forge",
+    "HeroClass": "Warrior",
+    "Apprentices": 16,
+    "RequiredVenue": "Forge",
+    "HoursPerWeek": 4,
+    "Id": 7
+  },
+  {
+    "Name": "Alchemy",
+    "HeroClass": "Mage",
+    "Apprentices": 20,
+    "RequiredVenue": "Forge",
+    "HoursPerWeek": 4.5,
+    "Id": 8
+  },
+  {
+    "Name": "Healing and remedies",
+    "HeroClass": "Cleric",
+    "Apprentices": 20,
+    "RequiredVenue": "Sanctuary",
+    "HoursPerWeek": 6,
+    "Id": 9
+  },
+  {
+    "Name": "Blessings",
+    "HeroClass": "Cleric",
+    "Apprentices": 24,
+    "RequiredVenue": "Sanctuary",
+    "HoursPerWeek": 3,
+    "Id": 10
+  }
+]

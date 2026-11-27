@@ -1,0 +1,151 @@
+using HeroAcademy.BusinessLogic;
+using HeroAcademy.Models;
+using HeroAcademy.Presentation.Controls;
+
+namespace HeroAcademy.Presentation;
+
+public partial class MentorsForm : Form
+{
+    private readonly Academy _academy;
+    private int _currentId;
+    private bool _loading = true;
+
+    public MentorsForm(Academy academy)
+    {
+        _academy = academy;
+        InitializeComponent();
+        grid.AutoGenerateColumns = false;
+        Theme.Apply(this);
+    }
+
+    private void FormLoaded(object? sender, EventArgs e)
+    {
+        // A partially loaded editor must not offer actions against incomplete lists.
+        if (!Messages.Run(InitializeData)) Close();
+    }
+
+    private void InitializeData()
+    {
+        foreach (HeroClass heroClass in Enum.GetValues(typeof(HeroClass))) cmbClass.Items.Add(DisplayNames.Of(heroClass));
+        gauge.Mode = GaugeMode.Fatigue;
+        _loading = false;
+        Reload();
+    }
+
+    private void FilterChanged(object? sender, EventArgs e)
+    {
+        if (!_loading) Messages.Run(Reload);
+    }
+
+    private void Reload()
+    {
+        int selectedId = _currentId;
+        _loading = true;
+        try { grid.DataSource = _academy.Mentors.Search(txtSearch.Text); }
+        finally { _loading = false; }
+        UiBindings.SelectRow(grid, selectedId);
+        if (grid.SelectedRows.Count > 0) DisplaySelection();
+        else ClearDetails();
+    }
+
+    private void GridSelectionChanged(object? sender, EventArgs e)
+    {
+        if (!_loading && grid.SelectedRows.Count > 0) Messages.Run(DisplaySelection);
+    }
+
+    private void DisplaySelection()
+    {
+        var item = grid.SelectedRows[0].DataBoundItem as Mentor;
+        if (item == null) return;
+        _loading = true;
+        try
+        {
+            _currentId = item.Id;
+            txtName.Text = item.Name;
+            txtNickname.Text = item.Nickname;
+            cmbClass.SelectedIndex = (int)item.HeroClass;
+            numLevel.Value = item.Level;
+            numEndurance.Value = item.MaxEndurance;
+            UpdatePreview();
+            btnDelete.Enabled = true;
+        }
+        finally { _loading = false; }
+    }
+
+    private void NewClicked(object? sender, EventArgs e) { Messages.Run(ClearDetails); }
+
+    private void ClearDetails()
+    {
+        _loading = true;
+        try
+        {
+            grid.ClearSelection();
+            _currentId = 0;
+            txtName.Clear(); txtNickname.Clear(); cmbClass.SelectedIndex = 0;
+            numLevel.Value = 1; numEndurance.Value = 10;
+            UpdatePreview();
+            btnDelete.Enabled = false;
+        }
+        finally { _loading = false; }
+        txtName.Focus();
+    }
+
+    private void SaveClicked(object? sender, EventArgs e) { Messages.Run(SaveCurrent); }
+
+    private void SaveCurrent()
+    {
+        var item = new Mentor
+        {
+            Id = _currentId,
+            Name = txtName.Text, Nickname = txtNickname.Text,
+            HeroClass = (HeroClass)cmbClass.SelectedIndex, Level = (int)numLevel.Value,
+            MaxEndurance = numEndurance.Value
+        };
+        if (_currentId == 0) _academy.Mentors.Add(item);
+        else _academy.Mentors.Update(item);
+        _currentId = item.Id;
+        Sounds.Success();
+        // Keep the saved record visible after changing its name or filter category.
+        _loading = true;
+        txtSearch.Clear();
+        _loading = false;
+        Reload();
+    }
+
+    private void DeleteClicked(object? sender, EventArgs e)
+    {
+        if (_currentId != 0 && Messages.ConfirmDelete(txtName.Text)) Messages.Run(DeleteCurrent);
+    }
+
+    private void DeleteCurrent()
+    {
+        _academy.Mentors.Delete(_currentId);
+        _currentId = 0;
+        Reload();
+    }
+
+    private void GridCellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
+    {
+        if (e.RowIndex < 0 || grid.Columns[e.ColumnIndex].DataPropertyName != "ClassText") return;
+        var item = grid.Rows[e.RowIndex].DataBoundItem as Mentor;
+        if (item != null)
+        {
+            e.CellStyle.BackColor = Theme.ClassColor(item.HeroClass);
+            e.CellStyle.ForeColor = Color.White;
+        }
+    }
+
+    private void PreviewChanged(object? sender, EventArgs e)
+    {
+        if (!_loading) Messages.Run(UpdatePreview);
+    }
+
+    private void UpdatePreview()
+    {
+        emblem.HeroClass = (HeroClass)Math.Max(0, cmbClass.SelectedIndex);
+        emblem.Level = (int)numLevel.Value;
+        gauge.Caption = "Weekly endurance";
+        gauge.Value = _currentId == 0 ? 0 : _academy.Mentors.PlannedHours(_currentId);
+        gauge.Maximum = numEndurance.Value;
+    }
+}

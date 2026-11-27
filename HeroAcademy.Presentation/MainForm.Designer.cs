@@ -1,0 +1,153 @@
+#nullable disable
+
+namespace HeroAcademy.Presentation;
+
+partial class MainForm
+{
+    private System.ComponentModel.IContainer components;
+    private Label lblTitre;
+    private Label lblSousWelcome;
+    private Label lblPrestige;
+    private Button btnSound;
+    private TableLayoutPanel tileLayout;
+    private Controls.Tile tileMentors;
+    private Controls.Tile tileDisciplines;
+    private Controls.Tile tileVenues;
+    private Controls.Tile tileTrainings;
+    private Controls.Tile tileCalendar;
+    private Controls.Tile tileGuild;
+    private Controls.Tile tileRoadmaps;
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing && components != null) components.Dispose();
+        base.Dispose(disposing);
+    }
+
+    private void InitializeComponent()
+    {
+        components = new System.ComponentModel.Container();
+        lblTitre = new Label();
+        lblSousWelcome = new Label();
+        lblPrestige = new Label();
+        btnSound = new Button();
+        tileLayout = new TableLayoutPanel();
+        tileMentors = new Controls.Tile();
+        tileDisciplines = new Controls.Tile();
+        tileVenues = new Controls.Tile();
+        tileTrainings = new Controls.Tile();
+        tileCalendar = new Controls.Tile();
+        tileGuild = new Controls.Tile();
+        tileRoadmaps = new Controls.Tile();
+        SuspendLayout();
+        tileLayout.SuspendLayout();
+        lblTitre.Name = "lblTitreAcademy";
+        lblTitre.Text = "HERO ACADEMY";
+        lblTitre.Location = new Point(30, 24);
+        lblTitre.Size = new Size(700, 52);
+        lblSousWelcome.Name = "lblSousWelcome";
+        lblSousWelcome.Text = "Train tomorrow’s heroes. Build a legendary academy.";
+        lblSousWelcome.Location = new Point(34, 82);
+        lblSousWelcome.Size = new Size(650, 28);
+        lblPrestige.Name = "lblSectionPrestige";
+        lblPrestige.Text = "Prestige";
+        lblPrestige.TextAlign = ContentAlignment.MiddleRight;
+        lblPrestige.Location = new Point(810, 30);
+        lblPrestige.Size = new Size(270, 40);
+        lblPrestige.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        btnSound.Text = "♪ Sound on";
+        btnSound.Location = new Point(938, 80);
+        btnSound.Size = new Size(142, 34);
+        btnSound.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        btnSound.Click += SoundClicked;
+        tileLayout.Location = new Point(26, 140);
+        tileLayout.Size = new Size(1064, 432);
+        tileLayout.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+        tileLayout.ColumnCount = 4;
+        tileLayout.RowCount = 2;
+        tileLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
+        tileLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
+        tileLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
+        tileLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
+        tileLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
+        tileLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
+        tileMentors.Name = "tileMentors";
+        tileMentors.Symbol = "⚔";
+        tileMentors.Title = "Mentors";
+        tileMentors.Description = "Recruit heroes and manage weekly endurance.";
+        tileMentors.Dock = DockStyle.Fill;
+        tileMentors.Margin = new Padding(8);
+        tileMentors.TabIndex = 0;
+        tileMentors.Click += MentorsClicked;
+        tileLayout.Controls.Add(tileMentors, 0, 0);
+        tileDisciplines.Name = "tileDisciplines";
+        tileDisciplines.Symbol = "✦";
+        tileDisciplines.Title = "Disciplines";
+        tileDisciplines.Description = "Define apprentices, classes and training goals.";
+        tileDisciplines.Dock = DockStyle.Fill;
+        tileDisciplines.Margin = new Padding(8);
+        tileDisciplines.TabIndex = 1;
+        tileDisciplines.Click += DisciplinesClicked;
+        tileLayout.Controls.Add(tileDisciplines, 1, 0);
+        tileVenues.Name = "tileVenues";
+        tileVenues.Symbol = "⌂";
+        tileVenues.Title = "Venues";
+        tileVenues.Description = "Prepare the academy’s training grounds.";
+        tileVenues.Dock = DockStyle.Fill;
+        tileVenues.Margin = new Padding(8);
+        tileVenues.TabIndex = 2;
+        tileVenues.Click += VenuesClicked;
+        tileLayout.Controls.Add(tileVenues, 2, 0);
+        tileTrainings.Name = "tileTrainings";
+        tileTrainings.Symbol = "➶";
+        tileTrainings.Title = "Training sessions";
+        tileTrainings.Description = "Plan sessions and resolve scheduling conflicts.";
+        tileTrainings.Dock = DockStyle.Fill;
+        tileTrainings.Margin = new Padding(8);
+        tileTrainings.TabIndex = 3;
+        tileTrainings.Click += TrainingsClicked;
+        tileLayout.Controls.Add(tileTrainings, 3, 0);
+        tileCalendar.Name = "tileCalendar";
+        tileCalendar.Symbol = "▦";
+        tileCalendar.Title = "Weekly calendar";
+        tileCalendar.Description = "Explore the academy’s week at a glance.";
+        tileCalendar.Dock = DockStyle.Fill;
+        tileCalendar.Margin = new Padding(8);
+        tileCalendar.TabIndex = 4;
+        tileCalendar.Click += CalendarClicked;
+        tileLayout.Controls.Add(tileCalendar, 0, 1);
+        tileGuild.Name = "tileGuild";
+        tileGuild.Symbol = "★";
+        tileGuild.Title = "Guild dashboard";
+        tileGuild.Description = "Follow prestige, achievements and progress.";
+        tileGuild.Dock = DockStyle.Fill;
+        tileGuild.Margin = new Padding(8);
+        tileGuild.TabIndex = 5;
+        tileGuild.Click += GuildClicked;
+        tileLayout.Controls.Add(tileGuild, 1, 1);
+        tileRoadmaps.Name = "tileRoadmaps";
+        tileRoadmaps.Symbol = "⇩";
+        tileRoadmaps.Title = "Export roadmaps";
+        tileRoadmaps.Description = "Save one Excel-friendly CSV per mentor.";
+        tileRoadmaps.Dock = DockStyle.Fill;
+        tileRoadmaps.Margin = new Padding(8);
+        tileRoadmaps.TabIndex = 6;
+        tileRoadmaps.Click += RoadmapsClicked;
+        tileLayout.Controls.Add(tileRoadmaps, 2, 1);
+        Controls.Add(lblTitre);
+        Controls.Add(lblSousWelcome);
+        Controls.Add(lblPrestige);
+        Controls.Add(btnSound);
+        Controls.Add(tileLayout);
+        AutoScaleDimensions = new SizeF(7F, 15F);
+        AutoScaleMode = AutoScaleMode.Font;
+        ClientSize = new Size(1116, 600);
+        MinimumSize = new Size(1060, 620);
+        StartPosition = FormStartPosition.CenterScreen;
+        Text = "Hero Academy";
+        Load += FormLoaded;
+        FormClosed += FormClosedHandler;
+        tileLayout.ResumeLayout(false);
+        ResumeLayout(false);
+    }
+}

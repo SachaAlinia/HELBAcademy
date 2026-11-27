@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../HeroAcademy.Models/HeroAcademy.Models.csproj" />
+    <ProjectReference Include="../HeroAcademy.BusinessLogic/HeroAcademy.BusinessLogic.csproj" />
+    <None Update="Data/*.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Sounds/*.wav" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

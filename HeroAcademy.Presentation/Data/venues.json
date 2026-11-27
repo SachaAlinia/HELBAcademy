@@ -1,0 +1,50 @@
+[
+  {
+    "Name": "Arena of the Brave",
+    "Type": "Arena",
+    "Capacity": 30,
+    "Id": 1
+  },
+  {
+    "Name": "Great Arena",
+    "Type": "Arena",
+    "Capacity": 60,
+    "Id": 2
+  },
+  {
+    "Name": "Arcane Library",
+    "Type": "Library",
+    "Capacity": 24,
+    "Id": 3
+  },
+  {
+    "Name": "Star Tower",
+    "Type": "Library",
+    "Capacity": 30,
+    "Id": 4
+  },
+  {
+    "Name": "Whispering Forest",
+    "Type": "Forest",
+    "Capacity": 40,
+    "Id": 5
+  },
+  {
+    "Name": "Ember Forge",
+    "Type": "Forge",
+    "Capacity": 20,
+    "Id": 6
+  },
+  {
+    "Name": "Dawn Sanctuary",
+    "Type": "Sanctuary",
+    "Capacity": 24,
+    "Id": 7
+  },
+  {
+    "Name": "Silver Glade",
+    "Type": "Forest",
+    "Capacity": 25,
+    "Id": 8
+  }
+]

@@ -1,0 +1,66 @@
+[
+  {
+    "Name": "Aldric",
+    "Nickname": "the Brave",
+    "HeroClass": "Warrior",
+    "Level": 42,
+    "MaxEndurance": 20,
+    "Id": 1
+  },
+  {
+    "Name": "Morgane",
+    "Nickname": "Stormweaver",
+    "HeroClass": "Mage",
+    "Level": 38,
+    "MaxEndurance": 12,
+    "Id": 2
+  },
+  {
+    "Name": "Sylas",
+    "Nickname": "Hawkeye",
+    "HeroClass": "Ranger",
+    "Level": 35,
+    "MaxEndurance": 20,
+    "Id": 3
+  },
+  {
+    "Name": "Brunhilde",
+    "Nickname": "Iron Fist",
+    "HeroClass": "Warrior",
+    "Level": 29,
+    "MaxEndurance": 8,
+    "Id": 4
+  },
+  {
+    "Name": "Elwen",
+    "Nickname": "the Radiant",
+    "HeroClass": "Cleric",
+    "Level": 31,
+    "MaxEndurance": 16,
+    "Id": 5
+  },
+  {
+    "Name": "Garrick",
+    "Nickname": "the Wise",
+    "HeroClass": "Mage",
+    "Level": 50,
+    "MaxEndurance": 20,
+    "Id": 6
+  },
+  {
+    "Name": "Lyra",
+    "Nickname": "Velvetstep",
+    "HeroClass": "Ranger",
+    "Level": 18,
+    "MaxEndurance": 10,
+    "Id": 7
+  },
+  {
+    "Name": "Thorvald",
+    "Nickname": "Emberbeard",
+    "HeroClass": "Cleric",
+    "Level": 24,
+    "MaxEndurance": 14,
+    "Id": 8
+  }
+]
