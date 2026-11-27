@@ -1,0 +1,162 @@
+using System.Collections;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
+using HeroAcademy.Models;
+
+namespace HeroAcademy.DataAccess;
+
+public abstract class JsonRepository
+{
+    protected static readonly JsonSerializerOptions Options = new JsonSerializerOptions
+    {
+        WriteIndented = true,
+        IgnoreReadOnlyProperties = true,
+        PropertyNameCaseInsensitive = true,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        Converters = { new JsonStringEnumConverter(allowIntegerValues: false) }
+    };
+    protected readonly string FilePath;
+    protected readonly object Gate = new object();
+
+    protected JsonRepository(string filePath)
+    {
+        FilePath = Path.GetFullPath(filePath);
+        string? directory = Path.GetDirectoryName(FilePath);
+        if (directory != null) Directory.CreateDirectory(directory);
+        if (!File.Exists(FilePath)) File.WriteAllText(FilePath, "[]");
+    }
+
+    protected IList Read(Type listType)
+    {
+        try
+        {
+            // Accept the French property names used in the assignment's JSON example,
+            // while all new writes use a single, English schema.
+            JsonNode? document = JsonNode.Parse(File.ReadAllText(FilePath));
+            if (document is not JsonArray rows) throw new JsonException("Expected an array.");
+            foreach (JsonNode? node in rows)
+            {
+                if (node is not JsonObject row) throw new JsonException("Expected an object for each record.");
+                Rename(row, "Jour", "WeekDay");
+                Rename(row, "Statut", "Status");
+                NormalizeEnum(row, "WeekDay");
+                NormalizeEnum(row, "Status");
+                NormalizeEnum(row, "HeroClass");
+                NormalizeEnum(row, "Type");
+                NormalizeEnum(row, "RequiredVenue");
+            }
+            IList? result = JsonSerializer.Deserialize(document.ToJsonString(), listType, Options) as IList;
+            if (result == null) throw new JsonException("Expected a list.");
+            var ids = new HashSet<int>();
+            foreach (Entity entity in result)
+            {
+                if (entity.Id < 1 || !ids.Add(entity.Id)) throw new JsonException("Identifiers must be positive and unique.");
+                if (entity is Mentor mentor && (mentor.Name == null || mentor.Nickname == null)) throw new JsonException("Mentor text cannot be null.");
+                if (entity is Discipline discipline && discipline.Name == null) throw new JsonException("Discipline name cannot be null.");
+                if (entity is Venue venue && venue.Name == null) throw new JsonException("Venue name cannot be null.");
+                if (entity is Training training && training.CancellationReason == null) throw new JsonException("Cancellation reason cannot be null.");
+            }
+            return result;
+        }
+        catch (Exception ex) when (ex is JsonException || ex is NotSupportedException || ex is InvalidOperationException || ex is FormatException || ex is ArgumentException)
+        {
+            throw new InvalidDataException($"The data file '{FilePath}' is invalid. It has not been changed. {ex.Message}", ex);
+        }
+    }
+
+    protected void Write(IList items, Type listType)
+    {
+        string temporaryPath = FilePath + ".tmp";
+        try
+        {
+            File.WriteAllText(temporaryPath, JsonSerializer.Serialize(items, listType, Options));
+            File.Move(temporaryPath, FilePath, true);
+        }
+        finally
+        {
+            if (File.Exists(temporaryPath)) File.Delete(temporaryPath);
+        }
+    }
+
+    protected void AddEntity(Entity entity, Type listType)
+    {
+        lock (Gate)
+        {
+            IList rows = Read(listType);
+            int maximum = 0;
+            foreach (Entity item in rows) if (item.Id > maximum) maximum = item.Id;
+            entity.Id = checked(maximum + 1);
+            rows.Add(entity);
+            Write(rows, listType);
+        }
+    }
+
+    protected void UpdateEntity(Entity entity, Type listType)
+    {
+        lock (Gate)
+        {
+            IList rows = Read(listType);
+            for (int i = 0; i < rows.Count; i++)
+            {
+                if (((Entity)rows[i]!).Id != entity.Id) continue;
+                rows[i] = entity;
+                Write(rows, listType);
+                return;
+            }
+            throw new InvalidOperationException($"Record #{entity.Id} no longer exists in '{FilePath}'.");
+        }
+    }
+
+    protected void DeleteEntity(int id, Type listType)
+    {
+        lock (Gate)
+        {
+            IList rows = Read(listType);
+            for (int i = 0; i < rows.Count; i++)
+            {
+                if (((Entity)rows[i]!).Id != id) continue;
+                rows.RemoveAt(i);
+                Write(rows, listType);
+                return;
+            }
+            throw new InvalidOperationException($"Record #{id} no longer exists in '{FilePath}'.");
+        }
+    }
+
+    private static string? Key(JsonObject row, string name)
+    {
+        foreach (KeyValuePair<string, JsonNode?> property in row)
+            if (string.Equals(property.Key, name, StringComparison.OrdinalIgnoreCase)) return property.Key;
+        return null;
+    }
+
+    private static void Rename(JsonObject row, string oldName, string newName)
+    {
+        string? key = Key(row, oldName);
+        if (key == null) return;
+        if (Key(row, newName) != null) throw new JsonException($"Both '{oldName}' and '{newName}' are present.");
+        JsonNode? value = row[key];
+        row.Remove(key);
+        row[newName] = value;
+    }
+
+    private static void NormalizeEnum(JsonObject row, string name)
+    {
+        string? key = Key(row, name);
+        if (key == null) return;
+        string? value = row[key]?.GetValue<string>();
+        if (value == null) throw new JsonException($"'{name}' must be an enum name.");
+        string normalized = value.ToLowerInvariant();
+        string english = normalized switch
+        {
+            "lundi" => "Monday", "mardi" => "Tuesday", "mercredi" => "Wednesday", "jeudi" => "Thursday", "vendredi" => "Friday",
+            "planifie" or "planifié" => "Planned", "annule" or "annulé" => "Cancelled",
+            "guerrier" => "Warrior", "rodeur" or "rôdeur" => "Ranger", "clerc" => "Cleric",
+            "arene" or "arène" => "Arena", "bibliotheque" or "bibliothèque" => "Library", "foret" or "forêt" => "Forest", "sanctuaire" => "Sanctuary",
+            _ => value
+        };
+        row[key] = english;
+    }
+}
