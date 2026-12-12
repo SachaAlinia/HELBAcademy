@@ -11,7 +11,7 @@ public partial class ImportForm : Form
         this.academy = academy;
         InitializeComponent();
         Theme.Apply(this);
-        report.Text = TrainingImport.Header + Environment.NewLine + "1;1;1;Monday;08:00;09:30";
+        report.Text = TrainingImport.Header + Environment.NewLine + "10;8;7;Monday;10:30;11:00";
     }
 
     private void ChooseFile(object? sender, EventArgs e)
