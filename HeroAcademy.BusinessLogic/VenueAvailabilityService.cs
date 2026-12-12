@@ -1,16 +1,15 @@
+using HeroAcademy.DataAccess;
 using HeroAcademy.Models;
 
 namespace HeroAcademy.BusinessLogic;
 
 public sealed class VenueAvailabilityService
 {
-    private readonly VenueService _venues;
-    private readonly TrainingService _trainings;
+    private readonly DataStore _store;
 
-    public VenueAvailabilityService(VenueService venues, TrainingService trainings)
+    public VenueAvailabilityService(DataStore store)
     {
-        _venues = venues;
-        _trainings = trainings;
+        _store = store;
     }
 
     public List<Venue> GetAvailable(Discipline? discipline, WeekDay? day, TimeOnly? start, TimeOnly? end,
@@ -21,7 +20,7 @@ public sealed class VenueAvailabilityService
             from >= Timetable.Opening && to <= Timetable.Closing && from < to &&
             Timetable.IsSlot(from) && Timetable.IsSlot(to))
         {
-            foreach (Training training in _trainings.GetAll())
+            foreach (Training training in _store.Trainings.GetAll())
             {
                 if (training.Id != editingTrainingId && !training.IsCancelled && training.WeekDay == day.Value &&
                     Timetable.Overlap(from, to, training.StartTime, training.EndTime))
@@ -32,7 +31,7 @@ public sealed class VenueAvailabilityService
         }
 
         var available = new List<Venue>();
-        foreach (Venue venue in _venues.GetAll())
+        foreach (Venue venue in _store.Venues.GetAll())
         {
             if (occupied.Contains(venue.Id)) continue;
             if (discipline != null && (venue.Type != discipline.RequiredVenue || venue.Capacity < discipline.Apprentices))

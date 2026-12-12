@@ -1,4 +1,3 @@
-using HeroAcademy.BusinessLogic;
 using HeroAcademy.Models;
 using Xunit;
 
@@ -6,15 +5,13 @@ namespace HeroAcademy.Tests;
 
 public sealed class VenueAvailabilityTests : AcademyTestBase
 {
-    private VenueAvailabilityService Availability => new(Academy.Venues, Academy.Trainings);
-
     [Fact]
     public void FindsCompatibleVenuesWhenTheTimeRangeIsIncomplete()
     {
         Academy.Venues.Add(new Venue { Name = "Practice Ring", Type = VenueType.Arena, Capacity = 19 });
         Discipline? discipline = Academy.Disciplines.GetById(1);
 
-        List<Venue> venues = Availability.GetAvailable(discipline, WeekDay.Monday, new TimeOnly(10, 0), null);
+        List<Venue> venues = Academy.VenueAvailability.GetAvailable(discipline, WeekDay.Monday, new TimeOnly(10, 0), null);
 
         Assert.Equal(2, venues.Count);
         Assert.Equal(1, venues[0].Id);
@@ -27,12 +24,12 @@ public sealed class VenueAvailabilityTests : AcademyTestBase
         Schedule(Session());
         Discipline? discipline = Academy.Disciplines.GetById(1);
 
-        Venue freeVenue = Assert.Single(Availability.GetAvailable(discipline, WeekDay.Monday,
+        Venue freeVenue = Assert.Single(Academy.VenueAvailability.GetAvailable(discipline, WeekDay.Monday,
             new TimeOnly(11, 0), new TimeOnly(13, 0)));
         Assert.Equal(2, freeVenue.Id);
-        Assert.Equal(2, Availability.GetAvailable(discipline, WeekDay.Monday,
+        Assert.Equal(2, Academy.VenueAvailability.GetAvailable(discipline, WeekDay.Monday,
             new TimeOnly(12, 0), new TimeOnly(13, 0)).Count);
-        Assert.Equal(2, Availability.GetAvailable(discipline, WeekDay.Tuesday,
+        Assert.Equal(2, Academy.VenueAvailability.GetAvailable(discipline, WeekDay.Tuesday,
             new TimeOnly(11, 0), new TimeOnly(13, 0)).Count);
     }
 
@@ -44,7 +41,7 @@ public sealed class VenueAvailabilityTests : AcademyTestBase
         Academy.Trainings.Cancel(cancelledId, "No longer needed.");
         Discipline? discipline = Academy.Disciplines.GetById(1);
 
-        List<Venue> venues = Availability.GetAvailable(discipline, WeekDay.Monday,
+        List<Venue> venues = Academy.VenueAvailability.GetAvailable(discipline, WeekDay.Monday,
             new TimeOnly(10, 0), new TimeOnly(12, 0), editingId);
 
         Assert.Equal(2, venues.Count);

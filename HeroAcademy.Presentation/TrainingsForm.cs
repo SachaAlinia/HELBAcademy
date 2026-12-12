@@ -6,7 +6,6 @@ namespace HeroAcademy.Presentation;
 public partial class TrainingsForm : Form
 {
     private readonly Academy _academy;
-    private readonly VenueAvailabilityService _venueAvailability;
     private int _currentId;
     private bool _loading = true;
     private List<TimeOnly> _hours = new List<TimeOnly>();
@@ -14,7 +13,6 @@ public partial class TrainingsForm : Form
     public TrainingsForm(Academy academy)
     {
         _academy = academy;
-        _venueAvailability = new VenueAvailabilityService(academy.Venues, academy.Trainings);
         InitializeComponent();
         grid.AutoGenerateColumns = false;
         Theme.Apply(this);
@@ -130,7 +128,7 @@ public partial class TrainingsForm : Form
     private void RefreshVenues(int selectedVenueId)
     {
         List<Venue> venues = chkCompatibleVenues.Checked && chkCompatibleVenues.Enabled
-            ? _venueAvailability.GetAvailable(
+            ? _academy.VenueAvailability.GetAvailable(
                 cmbDiscipline.SelectedItem as Discipline,
                 cmbDay.SelectedIndex < 0 ? null : (WeekDay)cmbDay.SelectedIndex,
                 cmbStart.SelectedIndex < 0 ? null : _hours[cmbStart.SelectedIndex],

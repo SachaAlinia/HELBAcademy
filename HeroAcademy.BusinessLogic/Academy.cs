@@ -8,6 +8,7 @@ public sealed class Academy
     public DisciplineService Disciplines { get; }
     public VenueService Venues { get; }
     public TrainingService Trainings { get; }
+    public VenueAvailabilityService VenueAvailability { get; }
     public DashboardService Dashboard { get; }
     public ExportService Export { get; }
 
@@ -18,6 +19,7 @@ public sealed class Academy
         Disciplines = new DisciplineService(store);
         Venues = new VenueService(store);
         Trainings = new TrainingService(store);
+        VenueAvailability = new VenueAvailabilityService(store);
         Dashboard = new DashboardService(store);
         Export = new ExportService(store);
     }
