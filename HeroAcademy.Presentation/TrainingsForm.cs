@@ -6,6 +6,7 @@ namespace HeroAcademy.Presentation;
 public partial class TrainingsForm : Form
 {
     private readonly Academy _academy;
+    private readonly VenueAvailabilityService _venueAvailability;
     private int _currentId;
     private bool _loading = true;
     private List<TimeOnly> _hours = new List<TimeOnly>();
@@ -13,6 +14,7 @@ public partial class TrainingsForm : Form
     public TrainingsForm(Academy academy)
     {
         _academy = academy;
+        _venueAvailability = new VenueAvailabilityService(academy.Venues, academy.Trainings);
         InitializeComponent();
         grid.AutoGenerateColumns = false;
         Theme.Apply(this);
@@ -33,7 +35,7 @@ public partial class TrainingsForm : Form
             cmbFilter.Items.Add(mentor);
         }
         foreach (Discipline discipline in _academy.Disciplines.GetAll()) cmbDiscipline.Items.Add(discipline);
-        foreach (Venue venue in _academy.Venues.GetAll()) cmbVenue.Items.Add(venue);
+
         foreach (WeekDay day in Enum.GetValues(typeof(WeekDay))) cmbDay.Items.Add(DisplayNames.Of(day));
         _hours = Timetable.Hours();
         foreach (TimeOnly hour in _hours)
@@ -75,35 +77,75 @@ public partial class TrainingsForm : Form
     {
         var item = grid.SelectedRows[0].DataBoundItem as TrainingView;
         if (item == null) return;
-        _currentId = item.Id;
-        UiBindings.SelectEntity(cmbDiscipline, item.DisciplineId);
-        UiBindings.SelectEntity(cmbMentor, item.MentorId);
-        UiBindings.SelectEntity(cmbVenue, item.VenueId);
-        cmbDay.SelectedIndex = (int)item.WeekDay;
-        cmbStart.SelectedIndex = _hours.IndexOf(item.StartTime);
-        cmbEnd.SelectedIndex = _hours.IndexOf(item.EndTime);
-        txtReason.Text = item.CancellationReason;
-        SetState(item.IsCancelled);
+        _loading = true;
+        try
+        {
+            _currentId = item.Id;
+            UiBindings.SelectEntity(cmbDiscipline, item.DisciplineId);
+            UiBindings.SelectEntity(cmbMentor, item.MentorId);
+            cmbDay.SelectedIndex = (int)item.WeekDay;
+            cmbStart.SelectedIndex = _hours.IndexOf(item.StartTime);
+            cmbEnd.SelectedIndex = _hours.IndexOf(item.EndTime);
+            txtReason.Text = item.CancellationReason;
+            SetState(item.IsCancelled);
+            RefreshVenues(item.VenueId);
+        }
+        finally { _loading = false; }
     }
 
     private void NewClicked(object? sender, EventArgs e)
     {
-        ClearDetails();
-        cmbDiscipline.Focus();
+        if (Messages.Run(ClearDetails)) cmbDiscipline.Focus();
     }
 
     private void ClearDetails()
     {
-        grid.ClearSelection();
-        _currentId = 0;
-        cmbDiscipline.SelectedIndex = -1;
-        cmbMentor.SelectedIndex = -1;
-        cmbVenue.SelectedIndex = -1;
-        cmbDay.SelectedIndex = 0;
-        cmbStart.SelectedIndex = 0;
-        cmbEnd.SelectedIndex = 2;
-        txtReason.Clear();
-        SetState(false);
+        _loading = true;
+        try
+        {
+            grid.ClearSelection();
+            _currentId = 0;
+            cmbDiscipline.SelectedIndex = -1;
+            cmbMentor.SelectedIndex = -1;
+            cmbDay.SelectedIndex = 0;
+            cmbStart.SelectedIndex = 0;
+            cmbEnd.SelectedIndex = 2;
+            txtReason.Clear();
+            SetState(false);
+            RefreshVenues(0);
+        }
+        finally { _loading = false; }
+    }
+
+    private void VenueCriteriaChanged(object? sender, EventArgs e)
+    {
+        if (!_loading) Messages.Run(RefreshSelectedVenue);
+    }
+
+    private void RefreshSelectedVenue()
+    {
+        RefreshVenues((cmbVenue.SelectedItem as Venue)?.Id ?? 0);
+    }
+
+    private void RefreshVenues(int selectedVenueId)
+    {
+        List<Venue> venues = chkCompatibleVenues.Checked && chkCompatibleVenues.Enabled
+            ? _venueAvailability.GetAvailable(
+                cmbDiscipline.SelectedItem as Discipline,
+                cmbDay.SelectedIndex < 0 ? null : (WeekDay)cmbDay.SelectedIndex,
+                cmbStart.SelectedIndex < 0 ? null : _hours[cmbStart.SelectedIndex],
+                cmbEnd.SelectedIndex < 0 ? null : _hours[cmbEnd.SelectedIndex],
+                _currentId)
+            : _academy.Venues.GetAll();
+
+        cmbVenue.BeginUpdate();
+        try
+        {
+            cmbVenue.Items.Clear();
+            foreach (Venue venue in venues) cmbVenue.Items.Add(venue);
+            UiBindings.SelectEntity(cmbVenue, selectedVenueId);
+        }
+        finally { cmbVenue.EndUpdate(); }
     }
 
     private void SetState(bool cancelled)
@@ -111,6 +153,7 @@ public partial class TrainingsForm : Form
         cmbDiscipline.Enabled = !cancelled;
         cmbMentor.Enabled = !cancelled;
         cmbVenue.Enabled = !cancelled;
+        chkCompatibleVenues.Enabled = !cancelled;
         cmbDay.Enabled = !cancelled;
         cmbStart.Enabled = !cancelled;
         cmbEnd.Enabled = !cancelled;
