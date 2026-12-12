@@ -10,39 +10,48 @@ public partial class DashboardForm : Form
     {
         this.academy = academy;
         InitializeComponent();
+        Theme.Apply(this);
+        lblSectionPrestige.Font = Theme.Heading;
     }
     private void OpenDashboard(object? sender, EventArgs e) => Messages.Run(FillDashboard);
     private void FillDashboard()
     {
         DashboardSnapshot stats = academy.Dashboard.GetSnapshot();
-        prestige.Text = $"{stats.Prestige:0.##} prestige   ·   {stats.PlannedTrainings} sessions   ·   {stats.PlannedHours:0.##} hours";
-        AddSection("Achievements");
+        lblSectionPrestige.Text = $"✦ {stats.Prestige:0.##}";
+        lblSousSummary.Text = $"Prestige points   ·   {stats.PlannedTrainings} sessions   ·   {stats.PlannedHours:0.##} hours";
         foreach (var item in stats.Achievements)
         {
-            var card = new AchievementCard { Title = item.Title, Description = item.Description, Unlocked = item.Unlocked, Height = 68 };
-            AddRow(card);
+            var card = new AchievementCard
+            {
+                Title = item.Title,
+                Description = item.Description,
+                Unlocked = item.Unlocked,
+                Dock = DockStyle.Fill,
+                Margin = new Padding(0, 6, 12, 0),
+                MinimumSize = new Size(0, achievementRows.Font.Height * 5 + 6),
+                TabIndex = achievementRows.Controls.Count
+            };
+            achievementRows.Controls.Add(card);
+            Theme.Apply(card);
         }
-        AddSection("Mentor endurance");
-        foreach (var item in stats.Mentors) AddGauge(item.Name, item.Value, item.Maximum, GaugeMode.Fatigue);
-        AddSection("Venue occupancy");
-        foreach (var item in stats.Venues) AddGauge(item.Name, item.Value, item.Maximum, GaugeMode.Progression);
-        AddSection("Disciplines to complete");
-        if (stats.IncompleteDisciplines.Count == 0) AddRow(new Label { Text = "All disciplines are complete.", Height = 30 });
-        foreach (var item in stats.IncompleteDisciplines) AddGauge(item.Name, item.Value, item.Maximum, GaugeMode.Progression);
-        Theme.Apply(this);
+        foreach (var item in stats.Mentors) AddGauge(mentorRows, item.Name, item.Value, item.Maximum, GaugeMode.Fatigue);
+        foreach (var item in stats.Venues) AddGauge(venueRows, item.Name, item.Value, item.Maximum, GaugeMode.Progression);
+        if (stats.IncompleteDisciplines.Count == 0)
+            AddRow(disciplineRows, new Label { Text = "All disciplines are complete.", Height = 30 });
+        foreach (var item in stats.IncompleteDisciplines)
+            AddGauge(disciplineRows, item.Name, item.Value, item.Maximum, GaugeMode.Progression);
     }
-    private void AddGauge(string name, decimal hours, decimal max, GaugeMode mode)
+    private static void AddGauge(Panel section, string name, decimal hours, decimal max, GaugeMode mode)
     {
-        AddRow(new Gauge { Caption = name, Value = hours, Maximum = max, Mode = mode, Height = 42 });
+        AddRow(section, new Gauge { Caption = name, Value = hours, Maximum = max, Mode = mode, Height = 42 });
     }
-    private void AddSection(string title)
-    {
-        AddRow(new Label { Name = "lblSection", Text = title, Height = 40, TextAlign = ContentAlignment.BottomLeft });
-    }
-    private void AddRow(Control control)
+
+    private static void AddRow(Panel section, Control control)
     {
         control.Dock = DockStyle.Top;
-        dashboard.Controls.Add(control);
-        dashboard.Controls.SetChildIndex(control, 0);
+        control.TabIndex = section.Controls.Count;
+        section.Controls.Add(control);
+        section.Controls.SetChildIndex(control, 0);
+        Theme.Apply(control);
     }
 }
