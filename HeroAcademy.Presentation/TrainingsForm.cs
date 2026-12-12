@@ -183,10 +183,17 @@ public partial class TrainingsForm : Form
             StartTime = cmbStart.SelectedIndex < 0 ? TimeOnly.MinValue : _hours[cmbStart.SelectedIndex],
             EndTime = cmbEnd.SelectedIndex < 0 ? TimeOnly.MinValue : _hours[cmbEnd.SelectedIndex]
         };
-        if (_currentId == 0) _academy.Trainings.Schedule(item);
-        else _academy.Trainings.Update(item);
+        if (_currentId == 0)
+        {
+            _academy.Trainings.Schedule(item);
+            Sounds.TrainingScheduled(discipline!.HeroClass);
+        }
+        else
+        {
+            _academy.Trainings.Update(item);
+            Sounds.Success();
+        }
         _currentId = item.Id;
-        Sounds.Success();
         if (cmbFilter.SelectedItem is Mentor filteredMentor && filteredMentor.Id != item.MentorId)
         {
             _loading = true;

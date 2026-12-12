@@ -1,12 +1,13 @@
 using System.Runtime.InteropServices;
 using System.Text;
+using HeroAcademy.Models;
 
 namespace HeroAcademy.Presentation;
 
 /// <summary>
 /// Background music and sound effects (files of the Sounds folder, next to the executable).
 ///
-/// This class is PROVIDED: just call Sounds.Click(), Sounds.Success() or Sounds.Fanfare().
+/// Sound effects share the same mute setting.
 /// It uses MCI, the media player built into Windows (winmm.dll), because it can play
 /// several sounds at the same time: the music keeps playing during the clicks.
 /// The simpler SoundPlayer class plays only one sound at a time: each click would stop the music.
@@ -42,6 +43,18 @@ internal static class Sounds
     public static void Success()
     {
         Play("success");
+    }
+
+    public static void TrainingScheduled(HeroClass heroClass)
+    {
+        Play(heroClass switch
+        {
+            HeroClass.Warrior => "warrior",
+            HeroClass.Mage => "mage",
+            HeroClass.Ranger => "ranger",
+            HeroClass.Cleric => "cleric",
+            _ => "success"
+        });
     }
 
     public static void Fanfare()
@@ -85,6 +98,10 @@ internal static class Sounds
         OpenFile("click.wav", "click", EffectsVolume);
         OpenFile("success.wav", "success", EffectsVolume);
         OpenFile("fanfare.wav", "fanfare", EffectsVolume);
+        OpenFile("warrior.wav", "warrior", EffectsVolume);
+        OpenFile("mage.wav", "mage", EffectsVolume);
+        OpenFile("ranger.wav", "ranger", EffectsVolume);
+        OpenFile("cleric.wav", "cleric", EffectsVolume);
     }
 
     private static void OpenFile(string file, string name, int volume)
