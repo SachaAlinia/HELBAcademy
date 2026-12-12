@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using HeroAcademy.BusinessLogic;
 using HeroAcademy.Models;
@@ -42,6 +43,27 @@ public sealed class PersistenceTests : AcademyTestBase
         });
         Assert.Contains(path, error.Message);
         Assert.Equal(original, File.ReadAllBytes(path));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void InvalidUtf8InJsonStringCannotBeOverwritten(bool includeBom)
+    {
+        string path = Path.Combine(DataDirectory, "mentors.json");
+        Mentor mentor = Academy.Mentors.GetById(1)!;
+        mentor.Name = "UTF-8 byte marker!";
+        Academy.Mentors.Update(mentor);
+        File.WriteAllText(path, File.ReadAllText(path), new UTF8Encoding(includeBom));
+        Assert.Equal(mentor.Name, Academy.Mentors.GetById(1)!.Name);
+
+        byte[] corrupt = File.ReadAllBytes(path);
+        corrupt[Array.IndexOf(corrupt, (byte)'!')] = 0xff;
+        File.WriteAllBytes(path, corrupt);
+
+        var error = Assert.Throws<InvalidDataException>(() => Academy.Mentors.Update(mentor));
+        Assert.Contains(path, error.Message);
+        Assert.Equal(corrupt, File.ReadAllBytes(path));
     }
 
     [Theory]

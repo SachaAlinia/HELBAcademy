@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -9,6 +10,8 @@ namespace HeroAcademy.DataAccess;
 
 public abstract class JsonRepository
 {
+    private static readonly UTF8Encoding StrictUtf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: true, throwOnInvalidBytes: true);
+
     protected static readonly JsonSerializerOptions Options = new JsonSerializerOptions
     {
         WriteIndented = true,
@@ -35,7 +38,8 @@ public abstract class JsonRepository
             // Accept the French property names used in the assignment's JSON example,
             // while all new writes use a single, English schema.
             if (!File.Exists(FilePath)) File.WriteAllText(FilePath, "[]");
-            JsonNode? document = JsonNode.Parse(File.ReadAllText(FilePath));
+            using var reader = new StreamReader(FilePath, StrictUtf8, detectEncodingFromByteOrderMarks: false);
+            JsonNode? document = JsonNode.Parse(reader.ReadToEnd());
             if (document is not JsonArray rows) throw new JsonException("Expected an array.");
             foreach (JsonNode? node in rows)
             {
