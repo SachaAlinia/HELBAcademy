@@ -45,14 +45,9 @@ public partial class CalendarForm : Form
     {
         var kind = (CalendarScope)scope.SelectedIndex;
         var selected = entity.SelectedItem as Entity;
-        var sessions = kind != CalendarScope.Academy && selected == null ? new List<TrainingView>()
-            : academy.Trainings.GetCalendar(kind, selected?.Id, cancelled.Checked);
-        calendar.Display(sessions);
-        decimal hours = 0;
-        int planned = 0;
-        foreach (var session in sessions)
-            if (!session.IsCancelled) { planned++; hours += session.DurationHours; }
-        summary.Text = $"{planned} planned  ·  {hours:0.##} h" +
-            (cancelled.Checked ? $"  ·  {sessions.Count - planned} cancelled" : "");
+        CalendarSnapshot snapshot = academy.Trainings.GetCalendarSnapshot(kind, selected?.Id, cancelled.Checked);
+        calendar.Display(snapshot.Sessions);
+        summary.Text = $"{snapshot.PlannedCount} planned  ·  {snapshot.PlannedHours:0.##} h" +
+            (cancelled.Checked ? $"  ·  {snapshot.CancelledCount} cancelled" : "");
     }
 }

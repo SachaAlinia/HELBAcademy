@@ -5,6 +5,30 @@ namespace HeroAcademy.BusinessLogic;
 
 public enum CalendarScope { Academy, Mentor, Venue, Discipline }
 
+public sealed class CalendarSnapshot
+{
+    public List<TrainingView> Sessions { get; }
+    public int PlannedCount { get; }
+    public int CancelledCount { get; }
+    public decimal PlannedHours { get; }
+
+    internal CalendarSnapshot(List<TrainingView> sessions)
+    {
+        Sessions = sessions;
+        int plannedCount = 0;
+        decimal plannedHours = 0;
+        foreach (TrainingView session in sessions)
+        {
+            if (session.IsCancelled) continue;
+            plannedCount++;
+            plannedHours += session.DurationHours;
+        }
+        PlannedCount = plannedCount;
+        CancelledCount = sessions.Count - plannedCount;
+        PlannedHours = plannedHours;
+    }
+}
+
 public sealed class TrainingView : Entity
 {
     public int DisciplineId { get; set; }
@@ -81,6 +105,12 @@ public sealed class TrainingService
     public List<TrainingView> GetViews(int? mentorId = null, bool showCancelled = false)
     {
         return GetCalendar(mentorId.HasValue ? CalendarScope.Mentor : CalendarScope.Academy, mentorId, showCancelled);
+    }
+    public CalendarSnapshot GetCalendarSnapshot(CalendarScope scope, int? entityId = null, bool showCancelled = false)
+    {
+        if (scope != CalendarScope.Academy && !entityId.HasValue)
+            return new CalendarSnapshot(new List<TrainingView>());
+        return new CalendarSnapshot(GetCalendar(scope, entityId, showCancelled));
     }
     public List<TrainingView> GetCalendar(CalendarScope scope, int? entityId = null, bool showCancelled = false)
     {
