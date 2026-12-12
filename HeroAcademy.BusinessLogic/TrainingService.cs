@@ -164,6 +164,7 @@ public sealed class TrainingService
         if (mentor == null) errors.Add("R3: Select an existing mentor.");
         if (discipline == null) errors.Add("R7: Select an existing discipline.");
         if (venue == null) errors.Add("R2: Select an existing venue.");
+        if (mentor != null && discipline != null) CatalogRules.CheckTrainingClass(mentor, discipline, training.Id, errors);
         if (mentor == null || discipline == null || venue == null) { CatalogRules.Throw(errors); return; }
         decimal mentorHours = 0;
         decimal disciplineHours = 0;
