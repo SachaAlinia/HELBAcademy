@@ -79,10 +79,14 @@ public partial class DisciplinesForm : Form
             cmbVenue.SelectedIndex = (int)item.RequiredVenue;
             numHours.Value = item.HoursPerWeek;
             gauge.Value = _academy.Disciplines.PlannedHours(item.Id);
-            gauge.Maximum = item.HoursPerWeek;
             btnDelete.Enabled = true;
         }
         finally { _loading = false; }
+    }
+
+    private void WeeklyHoursChanged(object? sender, EventArgs e)
+    {
+        gauge.Maximum = numHours.Value;
     }
 
     private void NewClicked(object? sender, EventArgs e)
@@ -100,7 +104,6 @@ public partial class DisciplinesForm : Form
             txtName.Clear(); cmbClass.SelectedIndex = 0; cmbVenue.SelectedIndex = 0;
             numApprentices.Value = 1; numHours.Value = 1;
             gauge.Value = 0;
-            gauge.Maximum = numHours.Value;
             btnDelete.Enabled = false;
         }
         finally { _loading = false; }

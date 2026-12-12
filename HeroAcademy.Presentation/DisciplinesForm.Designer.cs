@@ -212,6 +212,7 @@ partial class DisciplinesForm
         numHours.Increment = new decimal(new int[] { 5, 0, 0, 65536 });
         numHours.DecimalPlaces = 1;
         numHours.Value = new decimal(new int[] { 1, 0, 0, 0 });
+        numHours.ValueChanged += WeeklyHoursChanged;
         grpDetails.Controls.Add(lblnumHours);
         grpDetails.Controls.Add(numHours);
         colName.Name = "colName";
