@@ -1,6 +1,5 @@
 using HeroAcademy.BusinessLogic;
 using HeroAcademy.Models;
-using HeroAcademy.Presentation.Controls;
 
 namespace HeroAcademy.Presentation;
 
@@ -16,6 +15,9 @@ public partial class MentorsForm : Form
         InitializeComponent();
         grid.AutoGenerateColumns = false;
         Theme.Apply(this);
+        grid.BackgroundColor = Theme.Background;
+        grid.DefaultCellStyle.SelectionBackColor = Color.FromArgb(95, 73, 36);
+        grid.DefaultCellStyle.SelectionForeColor = Theme.LightGold;
     }
 
     private void FormLoaded(object? sender, EventArgs e)
@@ -27,7 +29,6 @@ public partial class MentorsForm : Form
     private void InitializeData()
     {
         foreach (HeroClass heroClass in Enum.GetValues(typeof(HeroClass))) cmbClass.Items.Add(DisplayNames.Of(heroClass));
-        gauge.Mode = GaugeMode.Fatigue;
         _loading = false;
         Reload();
     }
@@ -41,9 +42,12 @@ public partial class MentorsForm : Form
     {
         int selectedId = _currentId;
         _loading = true;
-        try { grid.DataSource = _academy.Mentors.Search(txtSearch.Text); }
+        try
+        {
+            grid.DataSource = _academy.Mentors.Search(txtSearch.Text);
+            UiBindings.SelectRow(grid, selectedId);
+        }
         finally { _loading = false; }
-        UiBindings.SelectRow(grid, selectedId);
         if (grid.SelectedRows.Count > 0) DisplaySelection();
         else ClearDetails();
     }
@@ -72,7 +76,10 @@ public partial class MentorsForm : Form
         finally { _loading = false; }
     }
 
-    private void NewClicked(object? sender, EventArgs e) { Messages.Run(ClearDetails); }
+    private void NewClicked(object? sender, EventArgs e)
+    {
+        if (Messages.Run(ClearDetails)) txtName.Focus();
+    }
 
     private void ClearDetails()
     {
@@ -87,7 +94,6 @@ public partial class MentorsForm : Form
             btnDelete.Enabled = false;
         }
         finally { _loading = false; }
-        txtName.Focus();
     }
 
     private void SaveClicked(object? sender, EventArgs e) { Messages.Run(SaveCurrent); }
@@ -114,7 +120,11 @@ public partial class MentorsForm : Form
 
     private void DeleteClicked(object? sender, EventArgs e)
     {
-        if (_currentId != 0 && Messages.ConfirmDelete(txtName.Text)) Messages.Run(DeleteCurrent);
+        if (grid.SelectedRows.Count > 0 && grid.SelectedRows[0].DataBoundItem is Mentor item &&
+            item.Id == _currentId && Messages.ConfirmDelete(item.Name))
+        {
+            Messages.Run(DeleteCurrent);
+        }
     }
 
     private void DeleteCurrent()
@@ -130,8 +140,7 @@ public partial class MentorsForm : Form
         var item = grid.Rows[e.RowIndex].DataBoundItem as Mentor;
         if (item != null)
         {
-            e.CellStyle.BackColor = Theme.ClassColor(item.HeroClass);
-            e.CellStyle.ForeColor = Color.White;
+            e.CellStyle.ForeColor = ControlPaint.Light(Theme.ClassColor(item.HeroClass), 0.3f);
         }
     }
 
@@ -144,7 +153,6 @@ public partial class MentorsForm : Form
     {
         emblem.HeroClass = (HeroClass)Math.Max(0, cmbClass.SelectedIndex);
         emblem.Level = (int)numLevel.Value;
-        gauge.Caption = "Weekly endurance";
         gauge.Value = _currentId == 0 ? 0 : _academy.Mentors.PlannedHours(_currentId);
         gauge.Maximum = numEndurance.Value;
     }
