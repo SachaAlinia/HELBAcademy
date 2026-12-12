@@ -12,6 +12,7 @@ partial class CalendarForm
     private Label summary = null!;
     private FlowLayoutPanel filters = null!;
     private Label lblTitreCalendar = null!;
+    private Label lblSousDragHint = null!;
 
     private void InitializeComponent()
     {
@@ -23,6 +24,7 @@ partial class CalendarForm
         summary = new Label();
         filters = new FlowLayoutPanel();
         lblTitreCalendar = new Label();
+        lblSousDragHint = new Label();
         filters.SuspendLayout();
         SuspendLayout();
         lblTitreCalendar.Name = "lblTitreCalendar";
@@ -70,12 +72,18 @@ partial class CalendarForm
         filters.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         filters.Padding = new Padding(0, 2, 0, 8);
         filters.TabIndex = 1;
+        lblSousDragHint.Name = "lblSousDragHint";
+        lblSousDragHint.Text = "Drag a planned session to move it to another time or day.";
+        lblSousDragHint.Dock = DockStyle.Top;
+        lblSousDragHint.Size = new Size(1148, 24);
+        lblSousDragHint.TabIndex = 2;
         calendar.Name = "calendar";
         calendar.Dock = DockStyle.Fill;
         calendar.AccessibleName = "Weekly training schedule";
-        calendar.TabIndex = 2;
+        calendar.TabIndex = 3;
         calendar.TabStop = false;
         Controls.Add(calendar);
+        Controls.Add(lblSousDragHint);
         Controls.Add(filters);
         Controls.Add(lblTitreCalendar);
         Name = "CalendarForm";

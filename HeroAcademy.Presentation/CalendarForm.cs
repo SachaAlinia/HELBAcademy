@@ -11,6 +11,7 @@ public partial class CalendarForm : Form
     {
         this.academy = academy;
         InitializeComponent();
+        calendar.SessionMoved += MoveSession;
         Theme.Apply(this);
     }
     private void OpenCalendar(object? sender, EventArgs e) => scope.SelectedIndex = 0;
@@ -41,6 +42,27 @@ public partial class CalendarForm : Form
         finally { filling = false; }
         RefreshCalendar();
     }
+
+    private void MoveSession(int id, WeekDay day, TimeOnly start)
+    {
+        try
+        {
+            Training session = academy.Trainings.GetById(id)
+                ?? throw new InvalidOperationException($"Training #{id} no longer exists.");
+            TimeSpan duration = session.EndTime - session.StartTime;
+            session.WeekDay = day;
+            session.StartTime = start;
+            session.EndTime = start.Add(duration);
+            academy.Trainings.Update(session);
+            Sounds.Success();
+        }
+        catch (Exception exception)
+        {
+            Messages.Show(exception);
+        }
+        Messages.Run(RefreshCalendar);
+    }
+
     private void RefreshCalendar()
     {
         var kind = (CalendarScope)scope.SelectedIndex;
