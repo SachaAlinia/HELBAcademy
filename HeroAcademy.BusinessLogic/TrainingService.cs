@@ -165,7 +165,6 @@ public sealed class TrainingService
         if (discipline == null) errors.Add("R7: Select an existing discipline.");
         if (venue == null) errors.Add("R2: Select an existing venue.");
         if (mentor != null && discipline != null) CatalogRules.CheckTrainingClass(mentor, discipline, training.Id, errors);
-        if (mentor == null || discipline == null || venue == null) { CatalogRules.Throw(errors); return; }
         decimal mentorHours = 0;
         decimal disciplineHours = 0;
         foreach (Training other in GetAll())
@@ -173,18 +172,21 @@ public sealed class TrainingService
             if (other.Id == excludedId || other.IsCancelled) continue;
             if (Timetable.Overlap(training, other))
             {
-                if (other.VenueId == training.VenueId) errors.Add($"R2: {venue.Name} is already reserved on {training.WeekDay}, {other.StartTime:HH:mm}–{other.EndTime:HH:mm} (training #{other.Id}).");
-                if (other.MentorId == training.MentorId) errors.Add($"R3: {mentor.Name} already teaches on {training.WeekDay}, {other.StartTime:HH:mm}–{other.EndTime:HH:mm} (training #{other.Id}).");
+                if (venue != null && other.VenueId == training.VenueId) errors.Add($"R2: {venue.Name} is already reserved on {training.WeekDay}, {other.StartTime:HH:mm}–{other.EndTime:HH:mm} (training #{other.Id}).");
+                if (mentor != null && other.MentorId == training.MentorId) errors.Add($"R3: {mentor.Name} already teaches on {training.WeekDay}, {other.StartTime:HH:mm}–{other.EndTime:HH:mm} (training #{other.Id}).");
             }
             if (other.MentorId == training.MentorId) mentorHours += other.DurationHours;
             if (other.DisciplineId == training.DisciplineId) disciplineHours += other.DurationHours;
         }
-        if (venue.Capacity < discipline.Apprentices) errors.Add($"R4: {venue.Name} ({venue.Capacity} seats) is too small for {discipline.Apprentices} apprentices.");
-        if (venue.Type != discipline.RequiredVenue) errors.Add($"R5: {discipline.Name} requires a {DisplayNames.Of(discipline.RequiredVenue)} venue; {venue.Name} is {DisplayNames.Of(venue.Type)}.");
+        if (venue != null && discipline != null)
+        {
+            if (venue.Capacity < discipline.Apprentices) errors.Add($"R4: {venue.Name} ({venue.Capacity} seats) is too small for {discipline.Apprentices} apprentices.");
+            if (venue.Type != discipline.RequiredVenue) errors.Add($"R5: {discipline.Name} requires a {DisplayNames.Of(discipline.RequiredVenue)} venue; {venue.Name} is {DisplayNames.Of(venue.Type)}.");
+        }
         // An invalid negative interval never subtracts hours from the weekly totals.
         decimal duration = Math.Max(0, training.DurationHours);
-        if (mentorHours + duration > mentor.MaxEndurance) errors.Add($"R6: {mentor.Name} would be exhausted: {mentorHours + duration:0.##} h of training for an endurance of {mentor.MaxEndurance:0.##} h.");
-        if (disciplineHours + duration > discipline.HoursPerWeek) errors.Add($"R7: {discipline.Name} would have {disciplineHours + duration:0.##} h planned for a weekly limit of {discipline.HoursPerWeek:0.##} h.");
+        if (mentor != null && mentorHours + duration > mentor.MaxEndurance) errors.Add($"R6: {mentor.Name} would be exhausted: {mentorHours + duration:0.##} h of training for an endurance of {mentor.MaxEndurance:0.##} h.");
+        if (discipline != null && disciplineHours + duration > discipline.HoursPerWeek) errors.Add($"R7: {discipline.Name} would have {disciplineHours + duration:0.##} h planned for a weekly limit of {discipline.HoursPerWeek:0.##} h.");
         CatalogRules.Throw(errors);
     }
 }

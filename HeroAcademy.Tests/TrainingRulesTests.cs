@@ -133,4 +133,46 @@ public sealed class TrainingRulesTests : AcademyTestBase
         Assert.Throws<BusinessRuleException>(() => Schedule(Session(mentor: 999)));
         Assert.Empty(Academy.Trainings.GetAll());
     }
+
+    [Fact]
+    public void MissingMentorDoesNotHideVenueAndDisciplineErrors()
+    {
+        var library = Academy.Venues.GetById(3)!;
+        library.Capacity = 19;
+        Academy.Venues.Update(library);
+        var libraryDiscipline = Academy.Disciplines.GetById(2)!;
+        libraryDiscipline.RequiredVenue = VenueType.Library;
+        libraryDiscipline.Apprentices = 10;
+        Academy.Disciplines.Update(libraryDiscipline);
+        Schedule(Session(mentor: 2, venue: 3, discipline: 2));
+
+        var arenaDiscipline = Academy.Disciplines.GetById(1)!;
+        arenaDiscipline.HoursPerWeek = 2m;
+        Academy.Disciplines.Update(arenaDiscipline);
+        Schedule(Session("08:00", "10:00"));
+
+        var error = Assert.Throws<BusinessRuleException>(ScheduleWithMissingMentor);
+        Assert.Contains("R2:", error.Message);
+        Assert.Contains("R3: Select an existing mentor.", error.Message);
+        Assert.Contains("R4:", error.Message);
+        Assert.Contains("R5:", error.Message);
+        Assert.Contains("R7:", error.Message);
+        Assert.Equal(2, Academy.Trainings.GetAll().Count);
+
+        void ScheduleWithMissingMentor() { Academy.Trainings.Schedule(Session(mentor: 999, venue: 3)); }
+    }
+
+    [Fact]
+    public void MissingVenueDoesNotHideMentorOverlapAndEnduranceErrors()
+    {
+        Schedule(Session("08:00", "18:00"));
+
+        var error = Assert.Throws<BusinessRuleException>(ScheduleWithMissingVenue);
+        Assert.Contains("R2: Select an existing venue.", error.Message);
+        Assert.Contains("R3:", error.Message);
+        Assert.Contains("R6:", error.Message);
+        Assert.Single(Academy.Trainings.GetAll());
+
+        void ScheduleWithMissingVenue() { Academy.Trainings.Schedule(Session(venue: 999)); }
+    }
 }
