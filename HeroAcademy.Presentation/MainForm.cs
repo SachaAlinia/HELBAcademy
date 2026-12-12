@@ -22,7 +22,7 @@ public partial class MainForm : Form
     private void RefreshPrestige()
     {
         decimal prestige = _academy.Dashboard.Prestige();
-        lblPrestige.Text = prestige.ToString("0.#") + " prestige";
+        lblSectionPrestige.Text = prestige.ToString("0.#") + " prestige";
         if (_prestigeLoaded && prestige > _lastPrestige) Sounds.Fanfare();
         _lastPrestige = prestige;
         _prestigeLoaded = true;
@@ -41,25 +41,18 @@ public partial class MainForm : Form
     private void CalendarClicked(object? sender, EventArgs e) { Messages.Run(OpenCalendar); }
     private void GuildClicked(object? sender, EventArgs e) { Messages.Run(OpenGuild); }
     private void RoadmapsClicked(object? sender, EventArgs e) { Messages.Run(ExportRoadmaps); }
+    private void PreviewRoadmapsClicked(object? sender, EventArgs e) { Messages.Run(OpenRoadmaps); }
     private void OpenMentors() { OpenWindow(new MentorsForm(_academy)); }
     private void OpenDisciplines() { OpenWindow(new DisciplinesForm(_academy)); }
     private void OpenVenues() { OpenWindow(new VenuesForm(_academy)); }
     private void OpenTrainings() { OpenWindow(new TrainingsForm(_academy)); }
     private void OpenCalendar() { OpenWindow(new CalendarForm(_academy)); }
     private void OpenGuild() { OpenWindow(new DashboardForm(_academy)); }
+    private void OpenRoadmaps() { OpenWindow(new RoadmapsForm(_academy)); }
 
     private void ExportRoadmaps()
     {
-        using (var dialog = new FolderBrowserDialog())
-        {
-            dialog.Description = "Choose where to save mentor roadmaps";
-            dialog.UseDescriptionForTitle = true;
-            if (dialog.ShowDialog(this) != DialogResult.OK) return;
-            int count = _academy.Export.ExportMentorSchedules(dialog.SelectedPath);
-            Sounds.Success();
-            MessageBox.Show(this, count + " mentor roadmaps exported.", "Export complete",
-            MessageBoxButtons.OK, MessageBoxIcon.Information);
-        }
+        RoadmapExport.Show(this, _academy.Export);
     }
 
     private void SoundClicked(object? sender, EventArgs e)
