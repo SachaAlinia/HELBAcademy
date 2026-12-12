@@ -50,6 +50,16 @@ public partial class MainForm : Form
     private void OpenGuild() { OpenWindow(new DashboardForm(_academy)); }
     private void OpenRoadmaps() { OpenWindow(new RoadmapsForm(_academy)); }
 
+    private void ImportClicked(object? sender, EventArgs e)
+    {
+        Messages.Run(OpenImport);
+    }
+
+    private void OpenImport()
+    {
+        OpenWindow(new ImportForm(_academy));
+    }
+
     private void ExportRoadmaps()
     {
         RoadmapExport.Show(this, _academy.Export);
