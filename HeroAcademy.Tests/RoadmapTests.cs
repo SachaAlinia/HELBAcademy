@@ -7,6 +7,21 @@ namespace HeroAcademy.Tests;
 public sealed class RoadmapTests : AcademyTestBase
 {
     [Fact]
+    public void HasExistingRoadmapsDetectsExportsAlongsideUnrelatedFiles()
+    {
+        string folder = Path.Combine(DataDirectory, "Exports");
+        Assert.False(Academy.Export.HasExistingRoadmaps(folder));
+
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "attendance.csv"), "Name");
+        File.WriteAllText(Path.Combine(folder, "feuille_de_route_draft.csv.tmp"), "Draft");
+        Assert.False(Academy.Export.HasExistingRoadmaps(folder));
+
+        Academy.Export.ExportMentorSchedules(folder);
+        Assert.True(Academy.Export.HasExistingRoadmaps(folder));
+    }
+
+    [Fact]
     public void ExportWritesOneBomEncodedCsvPerMentorWithEscapedSortedPlannedSessions()
     {
         var discipline = Academy.Disciplines.GetById(1)!;

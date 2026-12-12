@@ -3,6 +3,19 @@ namespace HeroAcademy.DataAccess;
 
 public static class CsvFile
 {
+    public static bool ExistsMatching(string folder, string searchPattern)
+    {
+        try
+        {
+            using IEnumerator<string> files = Directory.EnumerateFiles(folder, searchPattern).GetEnumerator();
+            return files.MoveNext();
+        }
+        catch (DirectoryNotFoundException)
+        {
+            return false;
+        }
+    }
+
     public static void Write(string path, List<string[]> rows)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);

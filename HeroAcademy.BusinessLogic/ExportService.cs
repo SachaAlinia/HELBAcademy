@@ -6,9 +6,16 @@ namespace HeroAcademy.BusinessLogic;
 
 public sealed class ExportService
 {
+    private const string RoadmapPrefix = "feuille_de_route_";
     private static readonly string[] FrenchDays = { "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi" };
     private readonly DataStore _store;
     public ExportService(DataStore store) { _store = store; }
+
+    public bool HasExistingRoadmaps(string folder)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(folder);
+        return CsvFile.ExistsMatching(folder, RoadmapPrefix + "*.csv");
+    }
 
     public int ExportMentorSchedules(string folder)
     {
@@ -21,7 +28,7 @@ public sealed class ExportService
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (Mentor mentor in _store.Mentors.GetAll())
         {
-            string baseName = "feuille_de_route_" + SafeName(mentor.Name);
+            string baseName = RoadmapPrefix + SafeName(mentor.Name);
             string fileName = baseName + ".csv";
             if (!names.Add(fileName))
             {
