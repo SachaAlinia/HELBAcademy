@@ -25,14 +25,18 @@ public partial class CalendarForm : Form
         try
         {
             entity.Items.Clear();
-            entity.Enabled = scope.SelectedIndex > 0;
+            entity.Enabled = false;
             switch ((CalendarScope)scope.SelectedIndex)
             {
                 case CalendarScope.Mentor: entity.Items.AddRange(academy.Mentors.GetAll().ToArray()); break;
                 case CalendarScope.Venue: entity.Items.AddRange(academy.Venues.GetAll().ToArray()); break;
                 case CalendarScope.Discipline: entity.Items.AddRange(academy.Disciplines.GetAll().ToArray()); break;
             }
-            if (entity.Items.Count > 0) entity.SelectedIndex = 0;
+            if (entity.Items.Count > 0)
+            {
+                entity.SelectedIndex = 0;
+                entity.Enabled = true;
+            }
         }
         finally { filling = false; }
         RefreshCalendar();

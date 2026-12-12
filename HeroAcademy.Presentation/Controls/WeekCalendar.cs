@@ -27,6 +27,8 @@ public sealed class WeekCalendar : PaintedControl
         if (dayWidth <= 0 || slotHeight <= 0) return;
         using Pen hourLine = new(Theme.Border);
         using Pen halfLine = new(Theme.Field);
+        using Font sessionHeading = new(Font.FontFamily, 8.5f, FontStyle.Bold, GraphicsUnit.Point);
+        using Font sessionBody = new(Font.FontFamily, 8f, FontStyle.Regular, GraphicsUnit.Point);
         for (int slot = 0; slot <= 20; slot++)
         {
             float y = top + slot * slotHeight;
@@ -37,13 +39,15 @@ public sealed class WeekCalendar : PaintedControl
         for (int day = 0; day < 5; day++)
         {
             int x = (int)(left + day * dayWidth);
-            CaptionText(g, ((WeekDay)day).ToString(), new(x,2,(int)dayWidth,top-4), Font, Theme.LightGold, true);
+            CaptionText(g, DisplayNames.Of((WeekDay)day), new(x, 2, (int)dayWidth, top - 4), Theme.Section, Theme.Gold, true);
             g.DrawLine(hourLine, x, top, x, Height-bottom);
-            DrawDay(g, (WeekDay)day, x, dayWidth, top, slotHeight);
+            DrawDay(g, (WeekDay)day, x, dayWidth, top, slotHeight, sessionHeading, sessionBody);
         }
+        g.DrawLine(hourLine, Width - 2, top, Width - 2, Height - bottom);
     }
 
-    private void DrawDay(Graphics g, WeekDay day, int left, float width, int top, float slotHeight)
+    private void DrawDay(Graphics g, WeekDay day, int left, float width, int top, float slotHeight,
+        Font sessionHeading, Font sessionBody)
     {
         // The service orders sessions by start time. Each lane only needs its latest end.
         List<TimeOnly> laneEnds = new();
@@ -67,9 +71,29 @@ public sealed class WeekCalendar : PaintedControl
                 Math.Max(1,(int)laneWidth-4), Math.Max(2,(int)(2*(float)session.DurationHours*slotHeight)-2));
             Color fill = session.IsCancelled ? Theme.Field : Theme.ClassColor(session.HeroClass);
             Painter.RoundedRectangle(g, rect, fill, ControlPaint.Dark(fill), session.IsCancelled ? Theme.Muted : fill, 5, session.IsCancelled);
-            CaptionText(g, session.DisciplineName, Rectangle.Inflate(rect,-2,0), Font, Color.White);
+            DrawSessionText(g, rect, session, sessionHeading, sessionBody);
             cards.Add((rect,session));
         }
+    }
+
+    private static void DrawSessionText(Graphics g, Rectangle bounds, TrainingView session, Font sessionHeading, Font sessionBody)
+    {
+        const int padding = 4;
+        int lineHeight = Math.Max(sessionHeading.Height, sessionBody.Height);
+        int textWidth = bounds.Width - 2 * padding;
+        if (textWidth <= 0 || bounds.Height < lineHeight + padding) return;
+
+        Color color = session.IsCancelled ? Theme.Muted : Color.White;
+        var line = new Rectangle(bounds.X + padding, bounds.Y + padding, textWidth, lineHeight);
+        CaptionText(g, session.DisciplineName, line, sessionHeading, color);
+        if (line.Bottom + lineHeight > bounds.Bottom - padding) return;
+
+        line.Offset(0, lineHeight);
+        CaptionText(g, $"{session.StartTime:HH:mm}–{session.EndTime:HH:mm}", line, sessionBody, color);
+        if (line.Bottom + lineHeight > bounds.Bottom - padding) return;
+
+        line.Offset(0, lineHeight);
+        CaptionText(g, $"{session.VenueName} · {session.MentorName}", line, sessionBody, color);
     }
 
     protected override void OnMouseMove(MouseEventArgs e)
