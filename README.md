@@ -16,6 +16,12 @@ dotnet run --project HeroAcademy.Presentation
 
 Le jeu fourni comprend 8 mentors, 10 disciplines, 8 lieux et 30 entraînements, dont 4 annulés. Le menu démarre à 950 de prestige. Les modifications sont enregistrées dans les quatre fichiers JSON du dossier `Data` situé à côté de l’exécutable.
 
+## Modifier les écrans dans Visual Studio 2026
+
+Ouvrir `HeroAcademy.sln`, puis compiler la solution (**Ctrl+Maj+B**) pour charger les contrôles personnalisés. Dans l’Explorateur de solutions, développer `HeroAcademy.Presentation` et double-cliquer sur `MainForm.cs` ou un autre fichier `…Form.cs`. **Maj+F7** ouvre le concepteur et **F7** affiche le code. **F5** lance l’application avec le thème et les données.
+
+La tuile **Export roadmaps** ouvre le choix du dossier et génère un CSV par mentor, même pour ceux qui n’ont aucune séance. Le bouton **Preview roadmaps** permet de consulter les séances planifiées d’un mentor avant l’export. Une confirmation protège les exports existants.
+
 ## Tester les règles
 
 ```sh
