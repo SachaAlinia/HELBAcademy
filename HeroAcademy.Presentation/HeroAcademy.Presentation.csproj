@@ -8,6 +8,12 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Update="*Form.cs" SubType="Form" />
+    <Compile Update="*Form.Designer.cs">
+      <DependentUpon>$([System.IO.Path]::GetFileNameWithoutExtension('%(Filename)')).cs</DependentUpon>
+    </Compile>
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../HeroAcademy.Models/HeroAcademy.Models.csproj" />
     <ProjectReference Include="../HeroAcademy.BusinessLogic/HeroAcademy.BusinessLogic.csproj" />
     <None Update="Data/*.json" CopyToOutputDirectory="PreserveNewest" />
