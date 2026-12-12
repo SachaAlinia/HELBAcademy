@@ -45,7 +45,11 @@ public static class Theme
                 tile.MouseDown -= PlayClick;
                 tile.MouseDown += PlayClick;
                 break;
-            case TextBoxBase or ComboBox or NumericUpDown:
+            case ComboBox comboBox:
+                comboBox.FlatStyle = FlatStyle.Flat;
+                comboBox.BackColor = Field;
+                break;
+            case TextBoxBase or NumericUpDown:
                 control.BackColor = Field;
                 break;
             case GroupBox:
@@ -69,6 +73,8 @@ public static class Theme
                 grid.GridColor = Border;
                 grid.ColumnHeadersDefaultCellStyle.BackColor = Field;
                 grid.ColumnHeadersDefaultCellStyle.ForeColor = LightGold;
+                grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = Field;
+                grid.ColumnHeadersDefaultCellStyle.SelectionForeColor = LightGold;
                 grid.DefaultCellStyle.BackColor = Panel;
                 grid.DefaultCellStyle.ForeColor = Text;
                 grid.DefaultCellStyle.SelectionBackColor = Border;
