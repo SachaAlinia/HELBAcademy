@@ -56,9 +56,12 @@ public partial class TrainingsForm : Form
         int selectedId = _currentId;
         var mentor = cmbFilter.SelectedItem as Mentor;
         _loading = true;
-        try { grid.DataSource = _academy.Trainings.GetViews(mentor == null ? null : mentor.Id, chkCancelled.Checked); }
+        try
+        {
+            grid.DataSource = _academy.Trainings.GetViews(mentor?.Id, chkCancelled.Checked);
+            UiBindings.SelectRow(grid, selectedId);
+        }
         finally { _loading = false; }
-        UiBindings.SelectRow(grid, selectedId);
         if (grid.SelectedRows.Count > 0) DisplaySelection();
         else ClearDetails();
     }
@@ -83,7 +86,11 @@ public partial class TrainingsForm : Form
         SetState(item.IsCancelled);
     }
 
-    private void NewClicked(object? sender, EventArgs e) { ClearDetails(); }
+    private void NewClicked(object? sender, EventArgs e)
+    {
+        ClearDetails();
+        cmbDiscipline.Focus();
+    }
 
     private void ClearDetails()
     {
@@ -97,7 +104,6 @@ public partial class TrainingsForm : Form
         cmbEnd.SelectedIndex = 2;
         txtReason.Clear();
         SetState(false);
-        cmbDiscipline.Focus();
     }
 
     private void SetState(bool cancelled)
@@ -138,9 +144,12 @@ public partial class TrainingsForm : Form
         else _academy.Trainings.Update(item);
         _currentId = item.Id;
         Sounds.Success();
-        _loading = true;
-        cmbFilter.SelectedIndex = 0;
-        _loading = false;
+        if (cmbFilter.SelectedItem is Mentor filteredMentor && filteredMentor.Id != item.MentorId)
+        {
+            _loading = true;
+            cmbFilter.SelectedIndex = 0;
+            _loading = false;
+        }
         Reload();
     }
 
@@ -178,7 +187,10 @@ public partial class TrainingsForm : Form
     private void GridCellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
     {
         if (e.RowIndex < 0) return;
-        var item = grid.Rows[e.RowIndex].DataBoundItem as TrainingView;
-        if (item != null && item.IsCancelled) e.CellStyle.ForeColor = Color.FromArgb(152, 145, 168);
+        if (grid.Rows[e.RowIndex].DataBoundItem is not TrainingView item) return;
+        if (item.IsCancelled)
+            e.CellStyle.ForeColor = Theme.Muted;
+        else if (e.ColumnIndex == colDisciplineName.Index)
+            e.CellStyle.ForeColor = ControlPaint.Light(Theme.ClassColor(item.HeroClass), 0.6f);
     }
 }
