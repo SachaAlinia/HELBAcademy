@@ -1,6 +1,5 @@
 using HeroAcademy.BusinessLogic;
 using HeroAcademy.Models;
-using HeroAcademy.Presentation.Controls;
 
 namespace HeroAcademy.Presentation;
 
@@ -16,6 +15,9 @@ public partial class VenuesForm : Form
         InitializeComponent();
         grid.AutoGenerateColumns = false;
         Theme.Apply(this);
+        grid.BackgroundColor = Theme.Background;
+        grid.DefaultCellStyle.SelectionBackColor = Color.FromArgb(95, 73, 36);
+        grid.DefaultCellStyle.SelectionForeColor = Theme.LightGold;
     }
 
     private void FormLoaded(object? sender, EventArgs e)
@@ -33,7 +35,7 @@ public partial class VenuesForm : Form
             cmbFilter.Items.Add(DisplayNames.Of(type));
         }
         cmbFilter.SelectedIndex = 0;
-        gauge.Mode = GaugeMode.Progression;
+        gauge.Maximum = Timetable.OpeningHoursPerWeek;
         _loading = false;
         Reload();
     }
@@ -47,9 +49,13 @@ public partial class VenuesForm : Form
     {
         int selectedId = _currentId;
         _loading = true;
-        try { grid.DataSource = _academy.Venues.Search(txtSearch.Text, cmbFilter.SelectedIndex > 0 ? (VenueType?)(cmbFilter.SelectedIndex - 1) : null); }
+        try
+        {
+            VenueType? venueType = cmbFilter.SelectedIndex > 0 ? (VenueType)(cmbFilter.SelectedIndex - 1) : null;
+            grid.DataSource = _academy.Venues.Search(txtSearch.Text, venueType);
+            UiBindings.SelectRow(grid, selectedId);
+        }
         finally { _loading = false; }
-        UiBindings.SelectRow(grid, selectedId);
         if (grid.SelectedRows.Count > 0) DisplaySelection();
         else ClearDetails();
     }
@@ -70,15 +76,16 @@ public partial class VenuesForm : Form
             txtName.Text = item.Name;
             cmbType.SelectedIndex = (int)item.Type;
             numCapacity.Value = item.Capacity;
-            gauge.Caption = "Weekly occupation";
             gauge.Value = _academy.Venues.BookedHours(item.Id);
-            gauge.Maximum = 50;
             btnDelete.Enabled = true;
         }
         finally { _loading = false; }
     }
 
-    private void NewClicked(object? sender, EventArgs e) { Messages.Run(ClearDetails); }
+    private void NewClicked(object? sender, EventArgs e)
+    {
+        if (Messages.Run(ClearDetails)) txtName.Focus();
+    }
 
     private void ClearDetails()
     {
@@ -88,11 +95,10 @@ public partial class VenuesForm : Form
             grid.ClearSelection();
             _currentId = 0;
             txtName.Clear(); cmbType.SelectedIndex = 0; numCapacity.Value = 1;
-            gauge.Caption = "Weekly occupation"; gauge.Value = 0; gauge.Maximum = 50;
+            gauge.Value = 0;
             btnDelete.Enabled = false;
         }
         finally { _loading = false; }
-        txtName.Focus();
     }
 
     private void SaveClicked(object? sender, EventArgs e) { Messages.Run(SaveCurrent); }
@@ -119,7 +125,11 @@ public partial class VenuesForm : Form
 
     private void DeleteClicked(object? sender, EventArgs e)
     {
-        if (_currentId != 0 && Messages.ConfirmDelete(txtName.Text)) Messages.Run(DeleteCurrent);
+        if (grid.SelectedRows.Count > 0 && grid.SelectedRows[0].DataBoundItem is Venue item &&
+            item.Id == _currentId && Messages.ConfirmDelete(item.Name))
+        {
+            Messages.Run(DeleteCurrent);
+        }
     }
 
     private void DeleteCurrent()
@@ -128,10 +138,4 @@ public partial class VenuesForm : Form
         _currentId = 0;
         Reload();
     }
-
-    private void GridCellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
-    {
-
-    }
-
 }
