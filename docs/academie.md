@@ -44,6 +44,7 @@ flowchart LR
 | R6–R7 · Semaine | Respecter l’endurance du mentor et le volume prévu pour la discipline. La limite exacte est autorisée. Une modification exclut l’ancienne séance du calcul. |
 | R8–R9 · Catalogue | Nom unique par catalogue, sans distinction de casse. Une référence, même annulée, empêche la suppression. |
 | R10 · Cycle de vie | Annuler libère le créneau et les heures. La fiche annulée est verrouillée. Réactiver revérifie les règles. Seule une séance annulée est supprimable. |
+| R11 · Classe | Le mentor et la discipline doivent appartenir à la même classe. |
 
 ## Ce que le joueur voit
 
