@@ -1,6 +1,6 @@
+using System.ComponentModel;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
-using System.ComponentModel;
 
 namespace HeroAcademy.Presentation.Controls;
 
@@ -10,6 +10,18 @@ public abstract class PaintedControl : Control
     {
         DoubleBuffered = true;
         ResizeRedraw = true;
+    }
+
+    protected override void OnPaintBackground(PaintEventArgs e)
+    {
+        if (DesignMode || LicenseManager.UsageMode == LicenseUsageMode.Designtime)
+        {
+            using SolidBrush background = new(Theme.Background);
+            e.Graphics.FillRectangle(background, e.ClipRectangle);
+            return;
+        }
+
+        base.OnPaintBackground(e);
     }
 
     protected override void OnPaint(PaintEventArgs e)
