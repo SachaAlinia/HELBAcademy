@@ -1,3 +1,7 @@
+// Presentation / TrainingsForm.Designer.cs
+// Construit les contrôles de TrainingsForm et relie leurs événements aux méthodes définies dans
+// TrainingsForm.cs.
+
 #nullable disable
 
 namespace HeroAcademy.Presentation;
@@ -47,6 +51,8 @@ partial class TrainingsForm
         base.Dispose(disposing);
     }
 
+    // Appelée par le constructeur de la fenêtre, cette méthode instancie et configure ses
+    // contrôles.
     private void InitializeComponent()
     {
         components = new System.ComponentModel.Container();
@@ -85,6 +91,7 @@ partial class TrainingsForm
         colVenueName = new DataGridViewTextBoxColumn();
         colStatusText = new DataGridViewTextBoxColumn();
         colReason = new DataGridViewTextBoxColumn();
+        // Suspend les recalculs de disposition pendant la configuration des contrôles.
         SuspendLayout();
         grpDetails.SuspendLayout();
         grpCancellation.SuspendLayout();
@@ -163,6 +170,8 @@ partial class TrainingsForm
         btnNew.Location = new Point(16, 228);
         btnNew.Size = new Size(168, 32);
         btnNew.TabIndex = 13;
+        // Le nom à droite de += désigne la méthode appelée dans le fichier de la fenêtre lors du
+        // clic.
         btnNew.Click += NewClicked;
         btnSave.Name = "btnSave";
         btnSave.Text = "Save";
@@ -279,6 +288,8 @@ partial class TrainingsForm
         grpDetails.Controls.Add(cmbEnd);
         colDayText.Name = "colDayText";
         colDayText.HeaderText = "Day";
+        // DataPropertyName indique quelle propriété de l’objet lié doit être affichée dans la
+        // colonne.
         colDayText.DataPropertyName = "DayText";
         colDayText.FillWeight = 65;
         colStartTime.Name = "colStartTime";
@@ -324,6 +335,7 @@ partial class TrainingsForm
         Name = "TrainingsForm";
         StartPosition = FormStartPosition.CenterParent;
         Text = "Training sessions — Hero Academy";
+        // WinForms appelle cette méthode au chargement initial de la fenêtre.
         Load += FormLoaded;
         ((System.ComponentModel.ISupportInitialize)grid).EndInit();
         grpDetails.ResumeLayout(false);

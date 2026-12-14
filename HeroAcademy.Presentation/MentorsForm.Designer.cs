@@ -1,3 +1,7 @@
+// Presentation / MentorsForm.Designer.cs
+// Construit les contrôles de MentorsForm et relie leurs événements aux méthodes définies dans
+// MentorsForm.cs.
+
 #nullable disable
 
 namespace HeroAcademy.Presentation;
@@ -37,6 +41,8 @@ partial class MentorsForm
         base.Dispose(disposing);
     }
 
+    // Appelée par le constructeur de la fenêtre, cette méthode instancie et configure ses
+    // contrôles.
     private void InitializeComponent()
     {
         components = new System.ComponentModel.Container();
@@ -65,6 +71,7 @@ partial class MentorsForm
         colClassText = new DataGridViewTextBoxColumn();
         colLevel = new DataGridViewTextBoxColumn();
         colMaxEndurance = new DataGridViewTextBoxColumn();
+        // Suspend les recalculs de disposition pendant la configuration des contrôles.
         SuspendLayout();
         grpDetails.SuspendLayout();
         ((System.ComponentModel.ISupportInitialize)grid).BeginInit();
@@ -125,6 +132,8 @@ partial class MentorsForm
         btnNew.Text = "New";
         btnNew.Location = new Point(15, 325);
         btnNew.Size = new Size(101, 32);
+        // Le nom à droite de += désigne la méthode appelée dans le fichier de la fenêtre lors du
+        // clic.
         btnNew.Click += NewClicked;
         btnSave.Name = "btnSave";
         btnSave.TabIndex = 11;
@@ -224,6 +233,8 @@ partial class MentorsForm
         grpDetails.Controls.Add(numEndurance);
         colName.Name = "colName";
         colName.HeaderText = "Name";
+        // DataPropertyName indique quelle propriété de l’objet lié doit être affichée dans la
+        // colonne.
         colName.DataPropertyName = "Name";
         colName.FillWeight = 110;
         colNickname.Name = "colNickname";
@@ -262,6 +273,7 @@ partial class MentorsForm
         Name = "MentorsForm";
         StartPosition = FormStartPosition.CenterParent;
         Text = "Mentors — Hero Academy";
+        // WinForms appelle cette méthode au chargement initial de la fenêtre.
         Load += FormLoaded;
         ((System.ComponentModel.ISupportInitialize)grid).EndInit();
         ((System.ComponentModel.ISupportInitialize)numLevel).EndInit();

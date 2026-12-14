@@ -1,3 +1,7 @@
+// Presentation / DisciplinesForm.Designer.cs
+// Construit les contrôles de DisciplinesForm et relie leurs événements aux méthodes définies
+// dans DisciplinesForm.cs.
+
 #nullable disable
 
 namespace HeroAcademy.Presentation;
@@ -38,6 +42,8 @@ partial class DisciplinesForm
         base.Dispose(disposing);
     }
 
+    // Appelée par le constructeur de la fenêtre, cette méthode instancie et configure ses
+    // contrôles.
     private void InitializeComponent()
     {
         components = new System.ComponentModel.Container();
@@ -67,6 +73,7 @@ partial class DisciplinesForm
         colApprentices = new DataGridViewTextBoxColumn();
         colRequiredVenueText = new DataGridViewTextBoxColumn();
         colHoursPerWeek = new DataGridViewTextBoxColumn();
+        // Suspend les recalculs de disposition pendant la configuration des contrôles.
         SuspendLayout();
         grpDetails.SuspendLayout();
         ((System.ComponentModel.ISupportInitialize)grid).BeginInit();
@@ -125,6 +132,8 @@ partial class DisciplinesForm
         btnNew.Text = "New";
         btnNew.Location = new Point(15, 252);
         btnNew.Size = new Size(101, 32);
+        // Le nom à droite de += désigne la méthode appelée dans le fichier de la fenêtre lors du
+        // clic.
         btnNew.Click += NewClicked;
         btnSave.Name = "btnSave";
         btnSave.TabIndex = 11;
@@ -217,6 +226,8 @@ partial class DisciplinesForm
         grpDetails.Controls.Add(numHours);
         colName.Name = "colName";
         colName.HeaderText = "Name";
+        // DataPropertyName indique quelle propriété de l’objet lié doit être affichée dans la
+        // colonne.
         colName.DataPropertyName = "Name";
         colName.FillWeight = 175;
         colClassText.Name = "colClassText";
@@ -270,6 +281,7 @@ partial class DisciplinesForm
         Name = "DisciplinesForm";
         StartPosition = FormStartPosition.CenterParent;
         Text = "Disciplines — Hero Academy";
+        // WinForms appelle cette méthode au chargement initial de la fenêtre.
         Load += FormLoaded;
         ((System.ComponentModel.ISupportInitialize)grid).EndInit();
         ((System.ComponentModel.ISupportInitialize)numApprentices).EndInit();

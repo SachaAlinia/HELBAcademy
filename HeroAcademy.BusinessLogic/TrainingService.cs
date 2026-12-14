@@ -1,3 +1,7 @@
+// BusinessLogic / TrainingService.cs
+// Pilote le cycle de vie des séances et prépare les vues lisibles utilisées dans la grille et le
+// calendrier.
+
 using HeroAcademy.DataAccess;
 using HeroAcademy.Models;
 
@@ -5,6 +9,7 @@ namespace HeroAcademy.BusinessLogic;
 
 public enum CalendarScope { Academy, Mentor, Venue, Discipline }
 
+// Les séances visibles et leurs compteurs sont transmis ensemble au calendrier.
 public sealed class CalendarSnapshot
 {
     public List<TrainingView> Sessions { get; }
@@ -29,6 +34,8 @@ public sealed class CalendarSnapshot
     }
 }
 
+// La grille et le calendrier utilisent les noms lisibles, tout en conservant les identifiants
+// pour les actions.
 public sealed class TrainingView : Entity
 {
     public int DisciplineId { get; set; }
@@ -43,6 +50,8 @@ public sealed class TrainingView : Entity
     public TimeOnly EndTime { get; set; }
     public TrainingStatus Status { get; set; }
     public string CancellationReason { get; set; } = "";
+    // La durée est calculée à partir des heures de début et de fin. Elle alimente notamment les
+    // totaux hebdomadaires.
     public decimal DurationHours { get { return (EndTime.Ticks - StartTime.Ticks) / (decimal)TimeSpan.TicksPerHour; } }
     public bool IsCancelled { get { return Status == TrainingStatus.Cancelled; } }
     public string DayText { get { return DisplayNames.Of(WeekDay); } }
@@ -58,10 +67,13 @@ public sealed class TrainingService
     public List<Training> GetAll() { return _store.Trainings.GetAll(); }
     public Training? GetById(int id) { return _store.Trainings.GetById(id); }
     public void Add(Training training) { Schedule(training); }
+
+    // Traite une nouvelle séance : elle doit être planifiée et validée avant l’ajout au dépôt.
     public void Schedule(Training training)
     {
         ArgumentNullException.ThrowIfNull(training);
         if (training.Status != TrainingStatus.Planned) throw new BusinessRuleException("R10: A new training session must be planned before it can be cancelled.");
+        // Une nouvelle séance doit être comparée à toutes les séances existantes.
         Validate(training, 0);
         training.CancellationReason = "";
         _store.Trainings.Add(training);
@@ -72,21 +84,25 @@ public sealed class TrainingService
         Training original = Require(training.Id);
         if (original.IsCancelled) throw new BusinessRuleException("R10: A cancelled training session is locked. Reactivate it before editing.");
         if (training.Status != TrainingStatus.Planned) throw new BusinessRuleException("R10: Use Cancel with a reason to cancel a training session.");
+        // Exclure sa propre ligne évite un faux conflit et un double comptage des heures.
         Validate(training, training.Id);
         training.CancellationReason = "";
         _store.Trainings.Update(training);
     }
+    // Libère le créneau en conservant la séance et le motif de son annulation.
     public void Cancel(int id, string reason)
     {
         Training training = Require(id);
         var errors = new List<string>();
         if (training.IsCancelled) errors.Add("R10: This training session is already cancelled.");
         if (string.IsNullOrWhiteSpace(reason)) errors.Add("R10: A cancellation reason is required.");
+        // Tous les contrôles précédents peuvent contribuer au même message de refus.
         CatalogRules.Throw(errors);
         training.Status = TrainingStatus.Cancelled;
         training.CancellationReason = reason.Trim();
         _store.Trainings.Update(training);
     }
+    // Revérifie les contraintes actuelles avant de rendre le créneau à la séance annulée.
     public void Reactivate(int id)
     {
         Training training = Require(id);
@@ -102,10 +118,13 @@ public sealed class TrainingService
         if (!training.IsCancelled) throw new BusinessRuleException("R10: Cancel a training session before deleting it.");
         _store.Trainings.Delete(id);
     }
+    // Prépare les séances de la grille selon le mentor choisi et la visibilité des annulations.
     public List<TrainingView> GetViews(int? mentorId = null, bool showCancelled = false)
     {
         return GetCalendar(mentorId.HasValue ? CalendarScope.Mentor : CalendarScope.Academy, mentorId, showCancelled);
     }
+    // Compte séparément les séances planifiées et annulées visibles et totalise les heures
+    // planifiées.
     public CalendarSnapshot GetCalendarSnapshot(CalendarScope scope, int? entityId = null, bool showCancelled = false)
     {
         if (scope != CalendarScope.Academy && !entityId.HasValue)
@@ -169,7 +188,10 @@ public sealed class TrainingService
         decimal disciplineHours = 0;
         foreach (Training other in GetAll())
         {
+            // Une séance annulée ne réserve plus ni le lieu, ni le mentor, ni les heures.
             if (other.Id == excludedId || other.IsCancelled) continue;
+            // Un chevauchement devient un conflit si les deux séances utilisent le même mentor
+            // ou le même lieu.
             if (Timetable.Overlap(training, other))
             {
                 if (other.VenueId == training.VenueId) errors.Add($"R2: {venue.Name} is already reserved on {training.WeekDay}, {other.StartTime:HH:mm}–{other.EndTime:HH:mm} (training #{other.Id}).");
@@ -178,12 +200,15 @@ public sealed class TrainingService
             if (other.MentorId == training.MentorId) mentorHours += other.DurationHours;
             if (other.DisciplineId == training.DisciplineId) disciplineHours += other.DurationHours;
         }
+        // Le lieu doit accueillir tout le groupe et correspondre au type exigé par la
+        // discipline.
         if (venue.Capacity < discipline.Apprentices) errors.Add($"R4: {venue.Name} ({venue.Capacity} seats) is too small for {discipline.Apprentices} apprentices.");
         if (venue.Type != discipline.RequiredVenue) errors.Add($"R5: {discipline.Name} requires a {DisplayNames.Of(discipline.RequiredVenue)} venue; {venue.Name} is {DisplayNames.Of(venue.Type)}.");
         // An invalid negative interval never subtracts hours from the weekly totals.
         decimal duration = Math.Max(0, training.DurationHours);
         if (mentorHours + duration > mentor.MaxEndurance) errors.Add($"R6: {mentor.Name} would be exhausted: {mentorHours + duration:0.##} h of training for an endurance of {mentor.MaxEndurance:0.##} h.");
         if (disciplineHours + duration > discipline.HoursPerWeek) errors.Add($"R7: {discipline.Name} would have {disciplineHours + duration:0.##} h planned for a weekly limit of {discipline.HoursPerWeek:0.##} h.");
+        // Tous les contrôles précédents peuvent contribuer au même message de refus.
         CatalogRules.Throw(errors);
     }
 }

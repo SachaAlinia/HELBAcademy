@@ -1,3 +1,7 @@
+// Presentation / DashboardForm.cs
+// Construit les cartes et les jauges de la guilde à partir du bilan calculé par
+// DashboardService.
+
 using HeroAcademy.BusinessLogic;
 using HeroAcademy.Presentation.Controls;
 
@@ -14,6 +18,9 @@ public partial class DashboardForm : Form
         lblSectionPrestige.Font = Theme.Heading;
     }
     private void OpenDashboard(object? sender, EventArgs e) => Messages.Run(FillDashboard);
+
+    // Transforme le bilan du service en cartes pour les hauts faits et en jauges pour les
+    // heures.
     private void FillDashboard()
     {
         DashboardSnapshot stats = academy.Dashboard.GetSnapshot();

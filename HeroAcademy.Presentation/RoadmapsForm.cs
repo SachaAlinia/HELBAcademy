@@ -1,3 +1,6 @@
+// Presentation / RoadmapsForm.cs
+// Affiche le planning d’un mentor avant l’export des feuilles de route.
+
 using HeroAcademy.BusinessLogic;
 using HeroAcademy.Models;
 
@@ -20,6 +23,7 @@ public partial class RoadmapsForm : Form
         Messages.Run(LoadMentors);
     }
 
+    // Prépare le choix du mentor dont les séances seront affichées dans la feuille de route.
     private void LoadMentors()
     {
         List<Mentor> mentors = _academy.Mentors.GetAll();
@@ -40,6 +44,7 @@ public partial class RoadmapsForm : Form
         Messages.Run(RefreshPreview);
     }
 
+    // Recharge l’aperçu en fonction du mentor sélectionné dans la liste.
     private void RefreshPreview()
     {
         gridRoadmap.DataSource = null;

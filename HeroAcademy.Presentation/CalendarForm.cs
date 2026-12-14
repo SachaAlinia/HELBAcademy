@@ -1,3 +1,6 @@
+// Presentation / CalendarForm.cs
+// Relie les filtres et le calendrier dessiné aux séances renvoyées par le service métier.
+
 using HeroAcademy.BusinessLogic;
 using HeroAcademy.Models;
 
@@ -19,6 +22,7 @@ public partial class CalendarForm : Form
     {
         if (!filling) Messages.Run(RefreshCalendar);
     }
+    // Le premier filtre détermine quelles entités proposer dans la seconde liste.
     private void FillFilter()
     {
         filling = true;
@@ -41,6 +45,8 @@ public partial class CalendarForm : Form
         finally { filling = false; }
         RefreshCalendar();
     }
+    // Récupère les séances et leurs totaux pour que le dessin et le résumé reflètent le même
+    // filtre.
     private void RefreshCalendar()
     {
         var kind = (CalendarScope)scope.SelectedIndex;

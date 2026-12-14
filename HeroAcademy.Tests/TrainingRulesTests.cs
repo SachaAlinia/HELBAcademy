@@ -1,3 +1,7 @@
+// Tests / TrainingRulesTests.cs
+// Met les règles de planification à l’épreuve, notamment les limites exactes, les conflits et le
+// cumul des erreurs.
+
 using HeroAcademy.BusinessLogic;
 using HeroAcademy.Models;
 using Xunit;
@@ -6,6 +10,7 @@ namespace HeroAcademy.Tests;
 
 public sealed class TrainingRulesTests : AcademyTestBase
 {
+    // La fin de la première séance peut coïncider exactement avec le début de la suivante.
     [Fact]
     public void ConsecutiveSessionsInSameVenueAreAccepted()
     {
@@ -14,6 +19,8 @@ public sealed class TrainingRulesTests : AcademyTestBase
         Assert.Equal(2, Academy.Trainings.GetAll().Count);
     }
 
+    // Les créneaux partiellement superposés ou inclus les uns dans les autres réservent le même
+    // lieu.
     [Theory]
     [InlineData("10:30", "11:30")]
     [InlineData("09:00", "13:00")]
@@ -25,6 +32,7 @@ public sealed class TrainingRulesTests : AcademyTestBase
         Assert.Contains("R2", error.Message);
     }
 
+    // Changer de lieu laisse subsister le conflit si le même mentor enseigne aux deux séances.
     [Fact]
     public void MentorCannotOverlapInDifferentVenues()
     {
@@ -33,6 +41,8 @@ public sealed class TrainingRulesTests : AcademyTestBase
         Assert.Contains("R3", error.Message);
     }
 
+    // Le jour fait partie du créneau : les mêmes ressources peuvent être réutilisées le
+    // lendemain.
     [Fact]
     public void SameResourcesAtSameTimeOnAnotherDayAreAccepted()
     {
@@ -41,6 +51,7 @@ public sealed class TrainingRulesTests : AcademyTestBase
         Assert.Equal(2, Academy.Trainings.GetAll().Count);
     }
 
+    // Le lieu doit accueillir tout le groupe d’apprentis.
     [Fact]
     public void VenueCapacityBelowApprenticesIsRejected()
     {
@@ -50,6 +61,7 @@ public sealed class TrainingRulesTests : AcademyTestBase
         Assert.Contains("R4", Assert.Throws<BusinessRuleException>(() => Schedule(Session())).Message);
     }
 
+    // Une place par apprenti suffit, y compris à la limite exacte.
     [Fact]
     public void ExactVenueCapacityIsAccepted()
     {
@@ -60,12 +72,14 @@ public sealed class TrainingRulesTests : AcademyTestBase
         Assert.Single(Academy.Trainings.GetAll());
     }
 
+    // Un lieu assez grand peut quand même être incompatible avec la discipline.
     [Fact]
     public void WrongVenueTypeIsRejected()
     {
         Assert.Contains("R5", Assert.Throws<BusinessRuleException>(() => Schedule(Session(venue: 3))).Message);
     }
 
+    // Les horaires fournis permettent de vérifier les bornes, la durée et les demi-heures.
     [Theory]
     [InlineData("07:30", "08:30")]
     [InlineData("17:30", "18:30")]
@@ -79,6 +93,7 @@ public sealed class TrainingRulesTests : AcademyTestBase
         Assert.Contains("R1", Assert.Throws<BusinessRuleException>(() => Schedule(Session(start, end))).Message);
     }
 
+    // Les valeurs exactement égales aux limites autorisées doivent passer la validation.
     [Fact]
     public void OpeningClosingAndExactEnduranceAreAccepted()
     {
@@ -86,6 +101,7 @@ public sealed class TrainingRulesTests : AcademyTestBase
         Assert.Equal(10m, Academy.Mentors.PlannedHours(1));
     }
 
+    // Additionner les séances de la semaine permet de détecter le dépassement d’endurance.
     [Fact]
     public void WeeklyMentorEnduranceCannotBeExceeded()
     {
@@ -93,6 +109,7 @@ public sealed class TrainingRulesTests : AcademyTestBase
         Assert.Contains("R6", Assert.Throws<BusinessRuleException>(() => Schedule(Session("08:00", "08:30", day: WeekDay.Tuesday))).Message);
     }
 
+    // Le plafond de la discipline s’applique au total hebdomadaire des séances.
     [Fact]
     public void WeeklyDisciplineHoursCannotBeExceeded()
     {
@@ -103,6 +120,8 @@ public sealed class TrainingRulesTests : AcademyTestBase
         Assert.Contains("R7", Assert.Throws<BusinessRuleException>(() => Schedule(Session("12:00", "12:30", mentor: 2))).Message);
     }
 
+    // Une modification remplace une séance existante : sa durée ancienne doit être exclue du
+    // calcul.
     [Fact]
     public void UpdatingSessionDoesNotConflictWithItselfOrDoubleCountHours()
     {
@@ -112,6 +131,7 @@ public sealed class TrainingRulesTests : AcademyTestBase
         Assert.Single(Academy.Trainings.GetAll());
     }
 
+    // Une seule tentative invalide peut rendre plusieurs motifs et doit laisser le dépôt intact.
     [Fact]
     public void IndependentErrorsAreReportedTogetherAndNothingIsSaved()
     {
@@ -127,6 +147,7 @@ public sealed class TrainingRulesTests : AcademyTestBase
         Assert.Single(Academy.Trainings.GetAll());
     }
 
+    // Une séance doit désigner des éléments existants dans les catalogues.
     [Fact]
     public void MissingReferenceIsRejectedWithoutSaving()
     {

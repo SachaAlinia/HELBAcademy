@@ -1,3 +1,7 @@
+// Tests / AcademyTestBase.cs
+// Prépare une académie temporaire avec des catalogues connus pour rendre chaque scénario
+// indépendant.
+
 using HeroAcademy.BusinessLogic;
 using HeroAcademy.Models;
 
@@ -10,6 +14,8 @@ public abstract class AcademyTestBase : IDisposable
 
     protected AcademyTestBase()
     {
+        // Chaque scénario dispose de son propre dossier de données et de catalogues préparés
+        // pour le test.
         Academy = new Academy(DataDirectory);
         Academy.Mentors.Add(new Mentor { Name = "Elara Flint", Level = 30, HeroClass = HeroClass.Warrior, MaxEndurance = 10m });
         Academy.Mentors.Add(new Mentor { Name = "Bram Ash", Level = 25, HeroClass = HeroClass.Warrior, MaxEndurance = 10m });
@@ -29,6 +35,7 @@ public abstract class AcademyTestBase : IDisposable
         };
     }
 
+    // Enregistre la séance de test et renvoie son identifiant pour les opérations suivantes.
     protected int Schedule(Training training)
     {
         Academy.Trainings.Schedule(training);

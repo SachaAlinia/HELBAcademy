@@ -1,3 +1,7 @@
+// Presentation / Theme.cs
+// Définit les couleurs et les polices communes, puis applique la présentation aux contrôles de
+// la fenêtre.
+
 using HeroAcademy.Models;
 using HeroAcademy.Presentation.Controls;
 
@@ -31,6 +35,7 @@ public static class Theme
         control.Font = Body;
         control.ForeColor = Text;
         control.BackColor = control.Parent?.BackColor ?? Background;
+        // Le type du contrôle détermine les couleurs, la police ou la bordure à lui appliquer.
         switch (control)
         {
             case Button button:

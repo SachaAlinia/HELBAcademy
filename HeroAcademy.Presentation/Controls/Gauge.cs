@@ -1,3 +1,7 @@
+// Presentation / Gauge.cs
+// Représente un nombre d’heures par rapport à un maximum. Le mode fatigue colore la barre selon
+// l’endurance utilisée.
+
 using System.ComponentModel;
 
 namespace HeroAcademy.Presentation.Controls;
@@ -15,6 +19,8 @@ public sealed class Gauge : PaintedControl
     [DefaultValue(GaugeMode.Progression)] public GaugeMode Mode { get => mode; set { mode = value; Invalidate(); } }
     protected override void Draw(Graphics g)
     {
+        // Le rapport valeur / maximum détermine la longueur de la barre ; il est borné entre
+        // zéro et un.
         decimal ratio = maximum > 0 ? Math.Clamp(value / maximum, 0, 1) : 0;
         string amounts = $"{value:0.##} / {maximum:0.##} h";
         int right = TextRenderer.MeasureText(amounts, Font).Width + 4;

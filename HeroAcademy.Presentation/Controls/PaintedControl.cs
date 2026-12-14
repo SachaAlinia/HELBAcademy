@@ -1,3 +1,7 @@
+// Presentation / PaintedControl.cs
+// Sert de base aux contrôles dessinés : WinForms fournit la surface, puis chaque contrôle y
+// dessine son contenu.
+
 using System.ComponentModel;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
@@ -8,6 +12,8 @@ public abstract class PaintedControl : Control
 {
     protected PaintedControl()
     {
+        // WinForms prépare le dessin en mémoire avant de l’afficher, pour limiter le
+        // scintillement.
         DoubleBuffered = true;
         ResizeRedraw = true;
     }

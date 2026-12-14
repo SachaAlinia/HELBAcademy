@@ -1,15 +1,22 @@
+// Models / Models.cs
+// Définit les objets manipulés par les fenêtres, les services et les dépôts. Les identifiants
+// relient les séances aux catalogues.
+
 namespace HeroAcademy.Models;
 
+// Ces énumérations limitent les choix possibles pour les propriétés des modèles.
 public enum HeroClass { Warrior, Mage, Ranger, Cleric }
 public enum VenueType { Arena, Library, Forest, Forge, Sanctuary }
 public enum WeekDay { Monday, Tuesday, Wednesday, Thursday, Friday }
 public enum TrainingStatus { Planned, Cancelled }
 
+// Un identifiant commun permet de retrouver un objet, même après modification de son nom.
 public abstract class Entity
 {
     public int Id { get; set; }
 }
 
+// L’endurance maximale sert de plafond aux heures d’enseignement du mentor.
 public sealed class Mentor : Entity
 {
     public string Name { get; set; } = "";
@@ -21,6 +28,7 @@ public sealed class Mentor : Entity
     public override string ToString() { return Name; }
 }
 
+// Le nombre d’apprentis et le type de lieu requis contraignent le choix du lieu de séance.
 public sealed class Discipline : Entity
 {
     public string Name { get; set; } = "";
@@ -33,6 +41,7 @@ public sealed class Discipline : Entity
     public override string ToString() { return Name; }
 }
 
+// La capacité du lieu est comparée à l’effectif de la discipline lors de la planification.
 public sealed class Venue : Entity
 {
     public string Name { get; set; } = "";
@@ -42,6 +51,8 @@ public sealed class Venue : Entity
     public override string ToString() { return Name; }
 }
 
+// Les trois identifiants référencent des éléments des catalogues. Le jour et les heures placent
+// la séance dans la semaine.
 public sealed class Training : Entity
 {
     public int DisciplineId { get; set; }
@@ -52,10 +63,13 @@ public sealed class Training : Entity
     public TimeOnly EndTime { get; set; } = new TimeOnly(9, 0);
     public TrainingStatus Status { get; set; }
     public string CancellationReason { get; set; } = "";
+    // La durée est calculée à partir des heures de début et de fin. Elle alimente notamment les
+    // totaux hebdomadaires.
     public decimal DurationHours { get { return (EndTime.Ticks - StartTime.Ticks) / (decimal)TimeSpan.TicksPerHour; } }
     public bool IsCancelled { get { return Status == TrainingStatus.Cancelled; } }
 }
 
+// Les écrans passent par ces méthodes pour obtenir le texte associé à une valeur d’énumération.
 public static class DisplayNames
 {
     public static string Of(HeroClass value) { return value.ToString(); }

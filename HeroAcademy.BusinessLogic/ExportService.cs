@@ -1,3 +1,6 @@
+// BusinessLogic / ExportService.cs
+// Prépare un horaire par mentor, puis confie les lignes de chaque feuille de route à CsvFile.
+
 using System.Globalization;
 using System.Text;
 using HeroAcademy.DataAccess;
@@ -25,9 +28,12 @@ public sealed class ExportService
         var trainingService = new TrainingService(_store);
         List<Training> trainings = trainingService.GetAll();
         int count = 0;
+        // La comparaison ignore la casse pour repérer les noms équivalents.
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (Mentor mentor in _store.Mentors.GetAll())
         {
+            // Deux mentors peuvent produire le même nom de fichier après nettoyage.
+            // L’identifiant permet de les distinguer.
             string baseName = RoadmapPrefix + SafeName(mentor.Name);
             string fileName = baseName + ".csv";
             if (!names.Add(fileName))
@@ -44,6 +50,7 @@ public sealed class ExportService
                 while (index < selected.Count && ComesBefore(selected[index], training)) index++;
                 selected.Insert(index, training);
             }
+            // L’en-tête est créé même pour un mentor sans séance planifiée.
             var rows = new List<string[]> { new[] { "Jour", "Début", "Fin", "Discipline", "Lieu" } };
             foreach (Training training in selected)
             {
@@ -66,6 +73,7 @@ public sealed class ExportService
         return first.Id < second.Id;
     }
 
+    // Rend le nom du mentor utilisable dans un nom de fichier Windows.
     private static string SafeName(string name)
     {
         var output = new StringBuilder();

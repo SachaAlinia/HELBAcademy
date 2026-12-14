@@ -1,3 +1,7 @@
+// Presentation / DisciplinesForm.cs
+// Permet de rechercher et modifier une discipline, avec son groupe, son type de lieu et son
+// volume horaire.
+
 using HeroAcademy.BusinessLogic;
 using HeroAcademy.Models;
 
@@ -26,6 +30,7 @@ public partial class DisciplinesForm : Form
         if (!Messages.Run(InitializeData)) Close();
     }
 
+    // Remplit les listes nécessaires à la fiche avant le premier affichage des données.
     private void InitializeData()
     {
         foreach (HeroClass heroClass in Enum.GetValues(typeof(HeroClass))) cmbClass.Items.Add(DisplayNames.Of(heroClass));
@@ -45,6 +50,7 @@ public partial class DisciplinesForm : Form
         if (!_loading) Messages.Run(Reload);
     }
 
+    // Recharge la grille selon les filtres actuels. L’identifiant sert à retrouver la sélection.
     private void Reload()
     {
         int selectedId = _currentId;
@@ -65,6 +71,8 @@ public partial class DisciplinesForm : Form
         if (!_loading && grid.SelectedRows.Count > 0) Messages.Run(DisplaySelection);
     }
 
+    // Recopie la ligne sélectionnée dans les champs que l’utilisateur peut consulter ou
+    // modifier.
     private void DisplaySelection()
     {
         var item = grid.SelectedRows[0].DataBoundItem as Discipline;
@@ -94,6 +102,8 @@ public partial class DisciplinesForm : Form
         if (Messages.Run(ClearDetails)) txtName.Focus();
     }
 
+    // Prépare une fiche neuve. La valeur zéro de l’identifiant distingue la création de la
+    // modification.
     private void ClearDetails()
     {
         _loading = true;
@@ -111,6 +121,8 @@ public partial class DisciplinesForm : Form
 
     private void SaveClicked(object? sender, EventArgs e) { Messages.Run(SaveCurrent); }
 
+    // Construit l’objet à partir de la fiche, puis choisit l’ajout ou la modification selon son
+    // identifiant.
     private void SaveCurrent()
     {
         var item = new Discipline
@@ -141,6 +153,7 @@ public partial class DisciplinesForm : Form
         }
     }
 
+    // Transmet l’identifiant au service pour supprimer l’élément, puis actualise la liste.
     private void DeleteCurrent()
     {
         _academy.Disciplines.Delete(_currentId);

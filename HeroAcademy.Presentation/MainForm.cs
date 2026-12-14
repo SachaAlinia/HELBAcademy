@@ -1,3 +1,7 @@
+// Presentation / MainForm.cs
+// Présente le menu de l’académie et transmet l’instance partagée d’Academy aux fenêtres ouvertes
+// depuis ses tuiles.
+
 using HeroAcademy.BusinessLogic;
 
 namespace HeroAcademy.Presentation;
@@ -16,9 +20,12 @@ public partial class MainForm : Form
     }
 
     private void FormLoaded(object? sender, EventArgs e) { Messages.Run(InitializeMenu); }
+
+    // Au chargement du menu, affiche le prestige actuel puis démarre la musique.
     private void InitializeMenu() { RefreshPrestige(); Sounds.StartMusic(); }
     private void FormClosedHandler(object? sender, FormClosedEventArgs e) { Sounds.Close(); }
 
+    // Compare le prestige courant à la valeur mémorisée pour savoir s’il faut jouer la fanfare.
     private void RefreshPrestige()
     {
         decimal prestige = _academy.Dashboard.Prestige();
@@ -28,6 +35,7 @@ public partial class MainForm : Form
         _prestigeLoaded = true;
     }
 
+    // Affiche une fenêtre modale. Le rafraîchissement du prestige se fait à son retour.
     private void OpenWindow(Form window)
     {
         using (window) window.ShowDialog(this);

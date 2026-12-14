@@ -1,3 +1,7 @@
+// Tests / TrainingLifecycleTests.cs
+// Suit les transitions entre planifié et annulé et les conséquences sur les créneaux et les
+// références.
+
 using HeroAcademy.BusinessLogic;
 using HeroAcademy.Models;
 using Xunit;
@@ -6,6 +10,7 @@ namespace HeroAcademy.Tests;
 
 public sealed class TrainingLifecycleTests : AcademyTestBase
 {
+    // Un motif vide ou constitué d’espaces doit être refusé.
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
@@ -16,6 +21,7 @@ public sealed class TrainingLifecycleTests : AcademyTestBase
         Assert.Equal(TrainingStatus.Planned, Academy.Trainings.GetById(id)!.Status);
     }
 
+    // Vérifie que l’annulation rend le créneau et le quota hebdomadaire disponibles.
     [Fact]
     public void CancelledSessionReleasesResourcesAndWeeklyHours()
     {
@@ -27,6 +33,7 @@ public sealed class TrainingLifecycleTests : AcademyTestBase
         Assert.Equal(2, Academy.Trainings.GetAll().Count);
     }
 
+    // Une autre séance occupe maintenant le lieu : la réactivation doit échouer.
     [Fact]
     public void ReactivatingAReplacedSessionRevalidatesVenueConflict()
     {
@@ -37,6 +44,7 @@ public sealed class TrainingLifecycleTests : AcademyTestBase
         Assert.Equal(TrainingStatus.Cancelled, Academy.Trainings.GetById(id)!.Status);
     }
 
+    // Quand la séance redevient planifiée, l’ancien motif d’annulation doit être effacé.
     [Fact]
     public void ReactivatingAnAvailableSessionClearsCancellationReason()
     {
@@ -49,6 +57,7 @@ public sealed class TrainingLifecycleTests : AcademyTestBase
         Assert.Equal(2m, Academy.Mentors.PlannedHours(1));
     }
 
+    // Une séance annulée est verrouillée jusqu’à sa réactivation.
     [Fact]
     public void CancelledSessionCannotBeEdited()
     {
@@ -60,6 +69,7 @@ public sealed class TrainingLifecycleTests : AcademyTestBase
         Assert.Equal(new TimeOnly(12, 0), Academy.Trainings.GetById(id)!.EndTime);
     }
 
+    // Compare la suppression dans les deux états possibles d’une séance.
     [Fact]
     public void PlannedSessionCannotBeDeletedButCancelledSessionCan()
     {
@@ -70,6 +80,7 @@ public sealed class TrainingLifecycleTests : AcademyTestBase
         Assert.Empty(Academy.Trainings.GetAll());
     }
 
+    // L’historique d’une séance annulée a toujours besoin de ses références aux catalogues.
     [Fact]
     public void CancelledReferencesStillPreventCatalogDeletion()
     {

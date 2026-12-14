@@ -1,3 +1,7 @@
+// Tests / RoadmapTests.cs
+// Vérifie les fichiers CSV produits pour les mentors : sélection, ordre, échappement et
+// encodage.
+
 using System.Text;
 using HeroAcademy.Models;
 using Xunit;
@@ -6,6 +10,7 @@ namespace HeroAcademy.Tests;
 
 public sealed class RoadmapTests : AcademyTestBase
 {
+    // Seuls les fichiers dont le nom correspond à une feuille de route déclenchent la détection.
     [Fact]
     public void HasExistingRoadmapsDetectsExportsAlongsideUnrelatedFiles()
     {
@@ -21,6 +26,8 @@ public sealed class RoadmapTests : AcademyTestBase
         Assert.True(Academy.Export.HasExistingRoadmaps(folder));
     }
 
+    // Inspecte les octets et les lignes du CSV pour vérifier l’encodage, les guillemets et le
+    // tri chronologique.
     [Fact]
     public void ExportWritesOneBomEncodedCsvPerMentorWithEscapedSortedPlannedSessions()
     {

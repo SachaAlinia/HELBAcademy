@@ -1,3 +1,7 @@
+// Presentation / WeekCalendar.cs
+// Dessine une semaine de séances. Les rectangles mémorisés pendant le dessin servent aussi à
+// retrouver la carte sous la souris.
+
 using HeroAcademy.BusinessLogic;
 using HeroAcademy.Models;
 
@@ -46,6 +50,7 @@ public sealed class WeekCalendar : PaintedControl
         g.DrawLine(hourLine, Width - 2, top, Width - 2, Height - bottom);
     }
 
+    // Répartit les séances simultanées dans plusieurs colonnes à l’intérieur du même jour.
     private void DrawDay(Graphics g, WeekDay day, int left, float width, int top, float slotHeight,
         Font sessionHeading, Font sessionBody)
     {
@@ -76,6 +81,7 @@ public sealed class WeekCalendar : PaintedControl
         }
     }
 
+    // Ajoute les lignes de texte tant que la hauteur de la carte permet de les lire.
     private static void DrawSessionText(Graphics g, Rectangle bounds, TrainingView session, Font sessionHeading, Font sessionBody)
     {
         const int padding = 4;

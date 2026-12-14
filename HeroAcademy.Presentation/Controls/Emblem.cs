@@ -1,3 +1,6 @@
+// Presentation / Emblem.cs
+// Dessine le médaillon qui associe la classe du héros à son niveau dans la fiche du mentor.
+
 using System.ComponentModel;
 using System.Drawing.Drawing2D;
 using HeroAcademy.Models;
@@ -19,6 +22,8 @@ public sealed class Emblem : PaintedControl
         using Pen ring = new(Theme.Gold, 2);
         g.FillEllipse(fill, circle);
         g.DrawEllipse(ring, circle);
+        // La classe choisit le symbole au centre du médaillon ; le niveau est dessiné en
+        // dessous.
         string symbol = heroClass switch { HeroClass.Warrior => "⚔", HeroClass.Mage => "✦", HeroClass.Ranger => "➶", _ => "✚" };
         CaptionText(g, symbol, new(circle.X, circle.Y+2, size, size*2/3), Theme.Symbol, Color.White, true);
         CaptionText(g, $"Lv. {level}", new(circle.X, circle.Y+size/2, size, size/3), Font, Theme.LightGold, true);

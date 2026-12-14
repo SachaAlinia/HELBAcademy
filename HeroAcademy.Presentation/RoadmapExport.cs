@@ -1,3 +1,7 @@
+// Presentation / RoadmapExport.cs
+// Demande le dossier de destination et la confirmation de remplacement avant d’appeler le
+// service d’export.
+
 using HeroAcademy.BusinessLogic;
 
 namespace HeroAcademy.Presentation;
@@ -6,6 +10,7 @@ internal static class RoadmapExport
 {
     public static void Show(Form owner, ExportService export)
     {
+        // Le chemin choisi par l’utilisateur est transmis au service chargé de l’export.
         using var dialog = new FolderBrowserDialog
         {
             Description = "Choose where to save mentor roadmaps",

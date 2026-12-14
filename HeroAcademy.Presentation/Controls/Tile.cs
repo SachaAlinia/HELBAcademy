@@ -1,3 +1,7 @@
+// Presentation / Tile.cs
+// Dessine une tuile du menu. Le survol et le focus modifient sa bordure, et le clavier peut
+// déclencher son clic.
+
 using System.ComponentModel;
 
 namespace HeroAcademy.Presentation.Controls;
@@ -24,6 +28,7 @@ public sealed class Tile : PaintedControl
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
+        // La barre d’espace et Entrée activent la même action qu’un clic sur la tuile.
         if (e.KeyCode == Keys.Space || e.KeyCode == Keys.Enter)
         {
             e.Handled = true;

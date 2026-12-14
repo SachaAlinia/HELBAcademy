@@ -1,3 +1,7 @@
+// Presentation / VenuesForm.Designer.cs
+// Construit les contrôles de VenuesForm et relie leurs événements aux méthodes définies dans
+// VenuesForm.cs.
+
 #nullable disable
 
 namespace HeroAcademy.Presentation;
@@ -32,6 +36,8 @@ partial class VenuesForm
         base.Dispose(disposing);
     }
 
+    // Appelée par le constructeur de la fenêtre, cette méthode instancie et configure ses
+    // contrôles.
     private void InitializeComponent()
     {
         components = new System.ComponentModel.Container();
@@ -55,6 +61,7 @@ partial class VenuesForm
         colName = new DataGridViewTextBoxColumn();
         colTypeText = new DataGridViewTextBoxColumn();
         colCapacity = new DataGridViewTextBoxColumn();
+        // Suspend les recalculs de disposition pendant la configuration des contrôles.
         SuspendLayout();
         grpDetails.SuspendLayout();
         ((System.ComponentModel.ISupportInitialize)grid).BeginInit();
@@ -112,6 +119,8 @@ partial class VenuesForm
         btnNew.Text = "New";
         btnNew.Location = new Point(15, 190);
         btnNew.Size = new Size(94, 32);
+        // Le nom à droite de += désigne la méthode appelée dans le fichier de la fenêtre lors du
+        // clic.
         btnNew.Click += NewClicked;
         btnSave.Name = "btnSave";
         btnSave.TabIndex = 7;
@@ -173,6 +182,8 @@ partial class VenuesForm
         grpDetails.Controls.Add(numCapacity);
         colName.Name = "colName";
         colName.HeaderText = "Name";
+        // DataPropertyName indique quelle propriété de l’objet lié doit être affichée dans la
+        // colonne.
         colName.DataPropertyName = "Name";
         colName.FillWeight = 156;
         colTypeText.Name = "colTypeText";
@@ -216,6 +227,7 @@ partial class VenuesForm
         Name = "VenuesForm";
         StartPosition = FormStartPosition.CenterParent;
         Text = "Venues — Hero Academy";
+        // WinForms appelle cette méthode au chargement initial de la fenêtre.
         Load += FormLoaded;
         ((System.ComponentModel.ISupportInitialize)grid).EndInit();
         ((System.ComponentModel.ISupportInitialize)numCapacity).EndInit();

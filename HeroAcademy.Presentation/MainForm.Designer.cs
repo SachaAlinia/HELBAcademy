@@ -1,3 +1,7 @@
+// Presentation / MainForm.Designer.cs
+// Construit les contrôles de MainForm et relie leurs événements aux méthodes définies dans
+// MainForm.cs.
+
 #nullable disable
 
 namespace HeroAcademy.Presentation;
@@ -25,6 +29,8 @@ partial class MainForm
         base.Dispose(disposing);
     }
 
+    // Appelée par le constructeur de la fenêtre, cette méthode instancie et configure ses
+    // contrôles.
     private void InitializeComponent()
     {
         components = new System.ComponentModel.Container();
@@ -41,6 +47,7 @@ partial class MainForm
         tileCalendar = new Controls.Tile();
         tileGuild = new Controls.Tile();
         tileRoadmaps = new Controls.Tile();
+        // Suspend les recalculs de disposition pendant la configuration des contrôles.
         SuspendLayout();
         tileLayout.SuspendLayout();
         lblTitreAcademy.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
@@ -69,6 +76,8 @@ partial class MainForm
         btnPreviewRoadmaps.TabIndex = 3;
         btnPreviewRoadmaps.Text = "Preview roadmaps";
         btnPreviewRoadmaps.UseVisualStyleBackColor = true;
+        // Le nom à droite de += désigne la méthode appelée dans le fichier de la fenêtre lors du
+        // clic.
         btnPreviewRoadmaps.Click += PreviewRoadmapsClicked;
         btnSound.Name = "btnSound";
         btnSound.Text = "♪ Sound on";
@@ -178,6 +187,7 @@ partial class MainForm
         Name = "MainForm";
         StartPosition = FormStartPosition.CenterScreen;
         Text = "Hero Academy";
+        // WinForms appelle cette méthode au chargement initial de la fenêtre.
         Load += FormLoaded;
         FormClosed += FormClosedHandler;
         tileLayout.ResumeLayout(false);

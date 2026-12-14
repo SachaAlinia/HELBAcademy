@@ -1,3 +1,7 @@
+// Presentation / DashboardForm.Designer.cs
+// Construit les contrôles de DashboardForm et relie leurs événements aux méthodes définies dans
+// DashboardForm.cs.
+
 namespace HeroAcademy.Presentation;
 
 partial class DashboardForm
@@ -17,6 +21,8 @@ partial class DashboardForm
     private Label lblSectionDisciplines = null!;
     private Panel disciplineRows = null!;
 
+    // Appelée par le constructeur de la fenêtre, cette méthode instancie et configure ses
+    // contrôles.
     private void InitializeComponent()
     {
         dashboard = new Panel();
@@ -36,6 +42,7 @@ partial class DashboardForm
         dashboard.SuspendLayout();
         heading.SuspendLayout();
         gaugeLayout.SuspendLayout();
+        // Suspend les recalculs de disposition pendant la configuration des contrôles.
         SuspendLayout();
         lblTitreGuild.Name = "lblTitreGuild";
         lblTitreGuild.Text = "Guild board";
@@ -155,6 +162,7 @@ partial class DashboardForm
         Padding = new Padding(20);
         StartPosition = FormStartPosition.CenterParent;
         Text = "Guild board";
+        // WinForms appelle cette méthode au chargement initial de la fenêtre.
         Load += OpenDashboard;
         gaugeLayout.ResumeLayout(false);
         gaugeLayout.PerformLayout();

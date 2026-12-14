@@ -1,3 +1,7 @@
+// Presentation / Sounds.cs
+// Pilote les fichiers audio via le lecteur multimédia Windows. Musique et effets peuvent se
+// superposer.
+
 using System.Runtime.InteropServices;
 using System.Text;
 

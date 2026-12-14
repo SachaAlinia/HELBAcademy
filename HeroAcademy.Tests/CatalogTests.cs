@@ -1,3 +1,7 @@
+// Tests / CatalogTests.cs
+// Exerce les règles de nom unique et le comportement des identifiants après ajout, modification
+// ou suppression.
+
 using HeroAcademy.BusinessLogic;
 using HeroAcademy.Models;
 using Xunit;
@@ -6,6 +10,7 @@ namespace HeroAcademy.Tests;
 
 public sealed class CatalogTests : AcademyTestBase
 {
+    // Deux graphies qui ne diffèrent que par la casse désignent le même nom pour la règle R8.
     [Fact]
     public void MentorNamesAreUniqueIgnoringCase()
     {
@@ -13,6 +18,7 @@ public sealed class CatalogTests : AcademyTestBase
         Assert.Contains("R8", error.Message);
     }
 
+    // La règle d’unicité vaut aussi dans chacun des deux autres catalogues.
     [Fact]
     public void DisciplineAndVenueNamesAreUniqueIgnoringCase()
     {
@@ -20,6 +26,7 @@ public sealed class CatalogTests : AcademyTestBase
         Assert.Contains("R8", Assert.Throws<BusinessRuleException>(() => Academy.Venues.Add(new Venue { Name = "copper arena", Capacity = 1 })).Message);
     }
 
+    // Une fiche peut garder son nom, mais ne peut reprendre celui d’une autre.
     [Fact]
     public void UpdatingCatalogNameExcludesItselfButChecksOtherNames()
     {
@@ -30,6 +37,8 @@ public sealed class CatalogTests : AcademyTestBase
         Assert.Equal("Elara Flint", Academy.Mentors.GetById(1)!.Name);
     }
 
+    // Après une suppression, le prochain identifiant est calculé à partir du maximum encore
+    // présent.
     [Fact]
     public void AddingAfterADeletionUsesMaximumIdentifierPlusOne()
     {
@@ -38,6 +47,7 @@ public sealed class CatalogTests : AcademyTestBase
         Assert.Equal(3, Academy.Mentors.GetAll()[1].Id);
     }
 
+    // Une mise à jour doit signaler que l’identifiant demandé est introuvable.
     [Fact]
     public void UpdatingMissingEntityThrowsInvalidOperationException()
     {

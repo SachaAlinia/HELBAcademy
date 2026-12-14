@@ -1,3 +1,6 @@
+// BusinessLogic / DashboardService.cs
+// Transforme le planning en bilan de guilde : heures, occupation, hauts faits et prestige.
+
 using HeroAcademy.DataAccess;
 using HeroAcademy.Models;
 namespace HeroAcademy.BusinessLogic;
@@ -33,6 +36,7 @@ public sealed class DashboardService
     private readonly DataStore _store;
     public DashboardService(DataStore store) { _store = store; }
 
+    // Compare les heures planifiées de chaque mentor à son endurance maximale.
     public List<Measure> MentorEndurance()
     {
         var measures = new List<Measure>();
@@ -41,6 +45,8 @@ public sealed class DashboardService
         return measures;
     }
 
+    // Rapporte les heures réservées de chaque lieu aux cinquante heures d’ouverture
+    // hebdomadaires.
     public List<Measure> VenueOccupancy()
     {
         var measures = new List<Measure>();
@@ -49,6 +55,7 @@ public sealed class DashboardService
         return measures;
     }
 
+    // Retient les disciplines pour lesquelles il reste des heures à planifier.
     public List<Measure> IncompleteDisciplines()
     {
         var measures = new List<Measure>();
@@ -76,6 +83,7 @@ public sealed class DashboardService
         return CalculatePrestige(hours, Achievements());
     }
 
+    // Rassemble les mesures et les hauts faits dans un seul objet pour la fenêtre de la guilde.
     public DashboardSnapshot GetSnapshot()
     {
         var stats = new DashboardSnapshot();
@@ -103,6 +111,8 @@ public sealed class DashboardService
         return count;
     }
 
+    // Vérifie les quatre objectifs de la guilde à partir des disciplines, de l’endurance, des
+    // lieux et du nombre de séances.
     private List<Achievement> EvaluateAchievements(List<Measure> mentors, List<Measure> venues, List<Measure> incompleteDisciplines, int plannedTrainings)
     {
         // Empty catalogues do not unlock completion/usage achievements. Rested mentors
@@ -122,6 +132,8 @@ public sealed class DashboardService
         };
     }
 
+    // Chaque heure planifiée vaut dix points et chaque haut fait obtenu en ajoute deux cent
+    // cinquante.
     private static decimal CalculatePrestige(decimal hours, List<Achievement> achievements)
     {
         decimal prestige = 10 * hours;

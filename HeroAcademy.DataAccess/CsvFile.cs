@@ -1,3 +1,6 @@
+// DataAccess / CsvFile.cs
+// Écrit les feuilles de route en CSV lisible par Excel et détecte les exports déjà présents.
+
 using System.Text;
 namespace HeroAcademy.DataAccess;
 
@@ -32,6 +35,8 @@ public static class CsvFile
             }
             output.Append("\r\n");
         }
+        // Écrire d’abord dans un fichier temporaire permet de remplacer la destination après une
+        // écriture complète.
         string temporaryPath = fullPath + ".tmp";
         try
         {

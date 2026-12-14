@@ -1,3 +1,7 @@
+// Presentation / RoadmapsForm.Designer.cs
+// Construit les contrôles de RoadmapsForm et relie leurs événements aux méthodes définies dans
+// RoadmapsForm.cs.
+
 namespace HeroAcademy.Presentation;
 
 partial class RoadmapsForm
@@ -15,6 +19,8 @@ partial class RoadmapsForm
     private Button btnExport = null!;
     private Button btnClose = null!;
 
+    // Appelée par le constructeur de la fenêtre, cette méthode instancie et configure ses
+    // contrôles.
     private void InitializeComponent()
     {
         lblTitreRoadmaps = new Label();
@@ -30,6 +36,7 @@ partial class RoadmapsForm
         btnExport = new Button();
         btnClose = new Button();
         ((System.ComponentModel.ISupportInitialize)gridRoadmap).BeginInit();
+        // Suspend les recalculs de disposition pendant la configuration des contrôles.
         SuspendLayout();
         lblTitreRoadmaps.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         lblTitreRoadmaps.Location = new Point(20, 16);
@@ -67,6 +74,8 @@ partial class RoadmapsForm
         gridRoadmap.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
         gridRoadmap.Size = new Size(740, 315);
         gridRoadmap.TabIndex = 3;
+        // DataPropertyName indique quelle propriété de l’objet lié doit être affichée dans la
+        // colonne.
         colDay.DataPropertyName = "DayText";
         colDay.FillWeight = 75F;
         colDay.HeaderText = "Day";
@@ -111,6 +120,8 @@ partial class RoadmapsForm
         btnExport.TabIndex = 5;
         btnExport.Text = "&Export all CSVs…";
         btnExport.UseVisualStyleBackColor = true;
+        // Le nom à droite de += désigne la méthode appelée dans le fichier de la fenêtre lors du
+        // clic.
         btnExport.Click += ExportClicked;
         btnClose.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
         btnClose.DialogResult = DialogResult.Cancel;
@@ -135,6 +146,7 @@ partial class RoadmapsForm
         Name = "RoadmapsForm";
         StartPosition = FormStartPosition.CenterParent;
         Text = "Mentor roadmaps";
+        // WinForms appelle cette méthode au chargement initial de la fenêtre.
         Load += FormLoaded;
         ((System.ComponentModel.ISupportInitialize)gridRoadmap).EndInit();
         ResumeLayout(false);

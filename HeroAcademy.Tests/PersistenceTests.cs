@@ -1,3 +1,7 @@
+// Tests / PersistenceTests.cs
+// Exerce la lecture et l’écriture sur disque, notamment la préservation des données en cas de
+// JSON invalide.
+
 using System.Text;
 using System.Text.Json;
 using HeroAcademy.BusinessLogic;
@@ -8,6 +12,7 @@ namespace HeroAcademy.Tests;
 
 public sealed class PersistenceTests : AcademyTestBase
 {
+    // Simule la disparition du fichier et vérifie que le dépôt recrée un tableau JSON vide.
     [Theory]
     [InlineData("mentors.json")]
     [InlineData("disciplines.json")]
@@ -24,6 +29,8 @@ public sealed class PersistenceTests : AcademyTestBase
         Assert.Equal(0, json.RootElement.GetArrayLength());
     }
 
+    // Le message doit identifier le fichier illisible et son contenu doit rester disponible pour
+    // le diagnostic.
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
@@ -45,6 +52,7 @@ public sealed class PersistenceTests : AcademyTestBase
         Assert.Equal(original, File.ReadAllBytes(path));
     }
 
+    // Des octets invalides doivent interrompre la lecture avant toute réécriture.
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -66,6 +74,7 @@ public sealed class PersistenceTests : AcademyTestBase
         Assert.Equal(corrupt, File.ReadAllBytes(path));
     }
 
+    // Soumet les différents dépôts au même cas de fichier endommagé.
     [Theory]
     [InlineData("disciplines.json")]
     [InlineData("venues.json")]
@@ -80,6 +89,7 @@ public sealed class PersistenceTests : AcademyTestBase
         Assert.Equal(contents, File.ReadAllText(path));
     }
 
+    // Compare les valeurs avant et après un passage complet par le stockage JSON.
     [Fact]
     public void JsonRoundTripPreservesEnumsTimeDecimalsAndAccents()
     {

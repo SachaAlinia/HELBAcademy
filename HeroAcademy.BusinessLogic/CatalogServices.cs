@@ -1,3 +1,7 @@
+// BusinessLogic / CatalogServices.cs
+// Réunit les règles communes et les trois services des catalogues de mentors, de disciplines et
+// de lieux.
+
 using HeroAcademy.Models;
 using HeroAcademy.DataAccess;
 
@@ -17,6 +21,8 @@ internal static class CatalogRules
         }
         return hours;
     }
+    // R9 interdit d’effacer une référence utilisée, même lorsque la séance correspondante a été
+    // annulée.
     internal static void CheckUnused(DataStore store, int id, string kind)
     {
         foreach (Training training in store.Trainings.GetAll())
@@ -60,6 +66,7 @@ public sealed class MentorService
         if (mentor.Level < 1 || mentor.Level > 99) errors.Add("R8: The mentor level must be between 1 and 99.");
         if (mentor.MaxEndurance < 1 || mentor.MaxEndurance > 30) errors.Add("R6: Endurance must be between 1 and 30 hours.");
         if (update && PlannedHours(mentor.Id) > mentor.MaxEndurance) errors.Add("R6: Existing training hours exceed this endurance.");
+        // Tous les contrôles précédents peuvent contribuer au même message de refus.
         CatalogRules.Throw(errors);
     }
 }
@@ -105,10 +112,13 @@ public sealed class DisciplineService
                 if (training.IsCancelled || training.DisciplineId != discipline.Id) continue;
                 Venue? venue = _store.Venues.GetById(training.VenueId);
                 if (venue == null) continue;
+                // Le lieu doit accueillir tout le groupe et correspondre au type exigé par la
+                // discipline.
                 if (venue.Capacity < discipline.Apprentices) errors.Add($"R4: {venue.Name} is too small for the new apprentice count (training #{training.Id}).");
                 if (venue.Type != discipline.RequiredVenue) errors.Add($"R5: {venue.Name} has the wrong type for the updated discipline (training #{training.Id}).");
             }
         }
+        // Tous les contrôles précédents peuvent contribuer au même message de refus.
         CatalogRules.Throw(errors);
     }
 }
@@ -150,10 +160,13 @@ public sealed class VenueService
                 if (training.IsCancelled || training.VenueId != venue.Id) continue;
                 Discipline? discipline = _store.Disciplines.GetById(training.DisciplineId);
                 if (discipline == null) continue;
+                // Le lieu doit accueillir tout le groupe et correspondre au type exigé par la
+                // discipline.
                 if (venue.Capacity < discipline.Apprentices) errors.Add($"R4: The updated venue is too small for {discipline.Name} (training #{training.Id}).");
                 if (venue.Type != discipline.RequiredVenue) errors.Add($"R5: The updated venue type is incompatible with {discipline.Name} (training #{training.Id}).");
             }
         }
+        // Tous les contrôles précédents peuvent contribuer au même message de refus.
         CatalogRules.Throw(errors);
     }
 }

@@ -1,3 +1,7 @@
+// Presentation / CalendarForm.Designer.cs
+// Construit les contrôles de CalendarForm et relie leurs événements aux méthodes définies dans
+// CalendarForm.cs.
+
 using HeroAcademy.Presentation.Controls;
 
 namespace HeroAcademy.Presentation;
@@ -13,6 +17,8 @@ partial class CalendarForm
     private FlowLayoutPanel filters = null!;
     private Label lblTitreCalendar = null!;
 
+    // Appelée par le constructeur de la fenêtre, cette méthode instancie et configure ses
+    // contrôles.
     private void InitializeComponent()
     {
         calendar = new WeekCalendar();
@@ -24,6 +30,7 @@ partial class CalendarForm
         filters = new FlowLayoutPanel();
         lblTitreCalendar = new Label();
         filters.SuspendLayout();
+        // Suspend les recalculs de disposition pendant la configuration des contrôles.
         SuspendLayout();
         lblTitreCalendar.Name = "lblTitreCalendar";
         lblTitreCalendar.Text = "Weekly calendar";
@@ -81,6 +88,7 @@ partial class CalendarForm
         Name = "CalendarForm";
         AutoScaleDimensions = new SizeF(7F, 15F);
         AutoScaleMode = AutoScaleMode.Font;
+        // WinForms appelle cette méthode au chargement initial de la fenêtre.
         Load += OpenCalendar;
         Text = "Weekly calendar";
         StartPosition = FormStartPosition.CenterParent;

@@ -1,3 +1,7 @@
+// Tests / CalendarSummaryTests.cs
+// Vérifie les compteurs du calendrier filtré et le total des heures quand les séances annulées
+// sont visibles.
+
 using HeroAcademy.BusinessLogic;
 using Xunit;
 
@@ -5,6 +9,8 @@ namespace HeroAcademy.Tests;
 
 public sealed class CalendarSummaryTests : AcademyTestBase
 {
+    // Afficher les séances annulées doit changer le compteur visible tout en gardant le même
+    // total d’heures planifiées.
     [Theory]
     [InlineData(CalendarScope.Mentor)]
     [InlineData(CalendarScope.Venue)]

@@ -1,3 +1,7 @@
+// Tests / GuildAndSeedTests.cs
+// Contrôle le prestige et vérifie que le jeu de démonstration est cohérent avec les règles de
+// planification.
+
 using HeroAcademy.BusinessLogic;
 using HeroAcademy.Models;
 using Xunit;
@@ -6,6 +10,8 @@ namespace HeroAcademy.Tests;
 
 public sealed class GuildTests : AcademyTestBase
 {
+    // Sans heure planifiée, les mentors reposés donnent à eux seuls les 250 points initiaux de
+    // ce scénario.
     [Fact]
     public void NoTrainingAwardsOnlyRestedMentorsAnd250Prestige()
     {
@@ -15,6 +21,7 @@ public sealed class GuildTests : AcademyTestBase
         Assert.Equal(0, snapshot.PlannedTrainings);
     }
 
+    // Une séance annulée cesse de rapporter les points associés à sa durée.
     [Fact]
     public void CancelledSessionsDoNotContributeToPrestige()
     {
@@ -29,6 +36,7 @@ public sealed class SeedDataTests : IDisposable
 {
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "HeroAcademySeedTests", Guid.NewGuid().ToString("N"));
 
+    // Vérifie les effectifs du jeu fourni et recalcule son prestige initial.
     [Fact]
     public void OfficialSeedDataHasRequiredCountsAndInitialPrestige()
     {
@@ -49,6 +57,8 @@ public sealed class SeedDataTests : IDisposable
         Assert.Equal(950m, snapshot.Prestige);
     }
 
+    // Rejoue la planification des séances de démonstration pour vérifier leur compatibilité avec
+    // les règles.
     [Fact]
     public void EveryPlannedSeedSessionCanBeScheduledThroughBusinessRules()
     {

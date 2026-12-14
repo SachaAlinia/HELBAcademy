@@ -1,3 +1,7 @@
+// DataAccess / JsonRepository.cs
+// Partage entre les quatre dépôts la lecture, la vérification du format JSON et les mises à jour
+// sur disque.
+
 using System.Collections;
 using System.Text;
 using System.Text.Encodings.Web;
@@ -39,6 +43,8 @@ public abstract class JsonRepository
             // while all new writes use a single, English schema.
             if (!File.Exists(FilePath)) File.WriteAllText(FilePath, "[]");
             using var reader = new StreamReader(FilePath, StrictUtf8, detectEncodingFromByteOrderMarks: false);
+            // La lecture en arbre permet de normaliser les anciennes clés avant la
+            // désérialisation.
             JsonNode? document = JsonNode.Parse(reader.ReadToEnd());
             if (document is not JsonArray rows) throw new JsonException("Expected an array.");
             foreach (JsonNode? node in rows)
@@ -55,6 +61,8 @@ public abstract class JsonRepository
             }
             IList? result = JsonSerializer.Deserialize(document.ToJsonString(), listType, Options) as IList;
             if (result == null) throw new JsonException("Expected a list.");
+            // Détecter les doublons empêche qu’une recherche par identifiant corresponde à deux
+            // objets.
             var ids = new HashSet<int>();
             foreach (Entity entity in result)
             {
@@ -74,6 +82,8 @@ public abstract class JsonRepository
 
     protected void Write(IList items, Type listType)
     {
+        // Écrire d’abord dans un fichier temporaire permet de remplacer la destination après une
+        // écriture complète.
         string temporaryPath = FilePath + ".tmp";
         try
         {
@@ -86,6 +96,8 @@ public abstract class JsonRepository
         }
     }
 
+    // Relit la liste sous verrou, calcule le prochain identifiant, puis enregistre la liste
+    // complétée.
     protected void AddEntity(Entity entity, Type listType)
     {
         lock (Gate)
@@ -99,6 +111,7 @@ public abstract class JsonRepository
         }
     }
 
+    // Retrouve la ligne par identifiant avant de la remplacer et d’écrire la nouvelle liste.
     protected void UpdateEntity(Entity entity, Type listType)
     {
         lock (Gate)
@@ -115,6 +128,7 @@ public abstract class JsonRepository
         }
     }
 
+    // Supprime uniquement la ligne correspondant à l’identifiant demandé.
     protected void DeleteEntity(int id, Type listType)
     {
         lock (Gate)
@@ -131,8 +145,11 @@ public abstract class JsonRepository
         }
     }
 
+    // Contrôle les clés en double et les champs obligatoires avant la conversion du JSON en
+    // objets C#.
     private static void ValidateShape(JsonObject row, Type listType)
     {
+        // La comparaison ignore la casse pour repérer les noms équivalents.
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (KeyValuePair<string, JsonNode?> property in row)
             if (!names.Add(property.Key)) throw new JsonException($"Duplicate field '{property.Key}'.");
@@ -165,6 +182,8 @@ public abstract class JsonRepository
         row[newName] = value;
     }
 
+    // Convertit les libellés historiques français vers les valeurs reconnues par les
+    // énumérations.
     private static void NormalizeEnum(JsonObject row, string name)
     {
         string? key = Key(row, name);
