@@ -11,6 +11,12 @@ internal static class CatalogRules
 {
     internal static void Throw(List<string> errors) { if (errors.Count > 0) throw new BusinessRuleException(errors); }
     internal static bool Matches(string value, string query) { return value.Contains(query, StringComparison.OrdinalIgnoreCase); }
+    internal static void CheckTrainingClass(Mentor mentor, Discipline discipline, int trainingId, List<string> errors)
+    {
+        if (mentor.HeroClass == discipline.HeroClass) return;
+        string training = trainingId > 0 ? $" (training #{trainingId})" : "";
+        errors.Add($"R11: {mentor.Name} ({DisplayNames.Of(mentor.HeroClass)}) can only teach disciplines of the same class. {discipline.Name} is {DisplayNames.Of(discipline.HeroClass)}{training}.");
+    }
     internal static decimal Hours(DataStore store, int id, string kind)
     {
         decimal hours = 0;
@@ -65,7 +71,16 @@ public sealed class MentorService
         if (!Enum.IsDefined(mentor.HeroClass)) errors.Add("R8: Select a valid hero class.");
         if (mentor.Level < 1 || mentor.Level > 99) errors.Add("R8: The mentor level must be between 1 and 99.");
         if (mentor.MaxEndurance < 1 || mentor.MaxEndurance > 30) errors.Add("R6: Endurance must be between 1 and 30 hours.");
-        if (update && PlannedHours(mentor.Id) > mentor.MaxEndurance) errors.Add("R6: Existing training hours exceed this endurance.");
+        if (update)
+        {
+            if (PlannedHours(mentor.Id) > mentor.MaxEndurance) errors.Add("R6: Existing training hours exceed this endurance.");
+            foreach (Training training in _store.Trainings.GetAll())
+            {
+                if (training.IsCancelled || training.MentorId != mentor.Id) continue;
+                Discipline? discipline = _store.Disciplines.GetById(training.DisciplineId);
+                if (discipline != null) CatalogRules.CheckTrainingClass(mentor, discipline, training.Id, errors);
+            }
+        }
         // Tous les contrôles précédents peuvent contribuer au même message de refus.
         CatalogRules.Throw(errors);
     }
@@ -110,6 +125,8 @@ public sealed class DisciplineService
             foreach (Training training in _store.Trainings.GetAll())
             {
                 if (training.IsCancelled || training.DisciplineId != discipline.Id) continue;
+                Mentor? mentor = _store.Mentors.GetById(training.MentorId);
+                if (mentor != null) CatalogRules.CheckTrainingClass(mentor, discipline, training.Id, errors);
                 Venue? venue = _store.Venues.GetById(training.VenueId);
                 if (venue == null) continue;
                 // Le lieu doit accueillir tout le groupe et correspondre au type exigé par la

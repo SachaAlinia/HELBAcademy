@@ -38,7 +38,11 @@ public partial class DashboardForm : Form
                 MinimumSize = new Size(0, achievementRows.Font.Height * 5 + 6),
                 TabIndex = achievementRows.Controls.Count
             };
-            achievementRows.Controls.Add(card);
+            int row = card.TabIndex / achievementRows.ColumnCount;
+            int column = card.TabIndex % achievementRows.ColumnCount;
+            bool centerLastCard = row > 0 && column == 0 && card.TabIndex == stats.Achievements.Count - 1;
+            achievementRows.Controls.Add(card, centerLastCard ? 1 : column, row);
+            if (centerLastCard) achievementRows.SetColumnSpan(card, 2);
             Theme.Apply(card);
         }
         foreach (var item in stats.Mentors) AddGauge(mentorRows, item.Name, item.Value, item.Maximum, GaugeMode.Fatigue);

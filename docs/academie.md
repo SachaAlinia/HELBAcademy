@@ -33,7 +33,7 @@ flowchart LR
   TEST["Tests<br/>xUnit"] --> B
   B --> DA["DataAccess<br/>DataStore et dépôts"]
   UI & B & DA --> MOD["Models<br/>Entity, modèles et énumérations"]
-  DA --> FILE["4 JSON + export CSV"]
+  DA <--> FILE["4 JSON + import et export CSV"]
 ```
 
 | Règles | Décision du service |
@@ -44,14 +44,16 @@ flowchart LR
 | R6–R7 · Semaine | Respecter l’endurance du mentor et le volume prévu pour la discipline. La limite exacte est autorisée. Une modification exclut l’ancienne séance du calcul. |
 | R8–R9 · Catalogue | Nom unique par catalogue, sans distinction de casse. Une référence, même annulée, empêche la suppression. |
 | R10 · Cycle de vie | Annuler libère le créneau et les heures. La fiche annulée est verrouillée. Réactiver revérifie les règles. Seule une séance annulée est supprimable. |
+| R11 · Classe | Le mentor et la discipline doivent appartenir à la même classe. |
 
 ## Ce que le joueur voit
 
 - **Catalogues et fiches** — recherche au clavier, filtres par type de lieu, sélection conservée après enregistrement. Le mentor porte un médaillon de classe et de niveau. Les jauges montrent heures utilisées et disponibles.
-- **Planning** — noms lisibles, tri jour puis heure, filtre par mentor. Le calendrier montre toute l’académie ou un mentor, un lieu, une discipline. Les séances annulées sont facultatives et grisées.
-- **Guilde** — prestige = 10 × heures planifiées + 250 × hauts faits obtenus. Les quatre objectifs sont de remplir toutes les disciplines, maintenir chaque mentor à 80 % d’endurance ou moins, utiliser chaque lieu et planifier au moins 25 séances. La fatigue passe à l’orange à 60 %, au rouge à 85 %. L’occupation se mesure sur 50 h.
+- **Planning** — noms lisibles, tri jour puis heure, filtre par mentor. Le calendrier montre toute l’académie ou un mentor, un lieu, une discipline. Les séances annulées sont facultatives et grisées. La fiche peut filtrer les lieux compatibles et libres. Le glisser-déposer conserve la durée et revérifie les règles.
+- **Guilde** — prestige = 10 × heures planifiées + 250 × hauts faits obtenus. Les cinq objectifs sont de remplir toutes les disciplines, maintenir chaque mentor à 80 % d’endurance ou moins, utiliser chaque lieu, planifier au moins 25 séances et atteindre 10 heures de disciplines de Clerc. La fatigue passe à l’orange à 60 %, au rouge à 85 %. L’occupation se mesure sur 50 h.
+- **Import** — un CSV de séances, avec un rapport des refus par numéro de ligne. Voir le [modèle](import-example.csv).
 - **Export** — un CSV par mentor, avec jour, début, fin, discipline et lieu. Séparateur point-virgule et UTF-8 avec BOM pour Excel.
-- **Menu et ambiance** — sept tuiles, prestige, musique commutable, effets de clic et de réussite, fanfare lorsque le prestige augmente. Thème sombre et doré, contrôles GDI+ et couleurs de classe.
+- **Menu et ambiance** — sept tuiles animées, prestige, sons par classe, musique commutable, effets de clic et de réussite, fanfare lorsque le prestige augmente. Thème sombre et doré, contrôles GDI+ et couleurs de classe.
 
 ## Du modèle à la remise
 

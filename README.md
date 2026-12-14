@@ -30,8 +30,18 @@ dotnet test HeroAcademy.Tests
 
 Les tests fonctionnent également sous macOS et Linux avec le SDK .NET 10. Chaque scénario écrit dans un dossier temporaire.
 
-## Points de réalisation
+## Bonus de la section 16
 
-Le périmètre couvre F1 à F7 et R1 à R10. Les exercices de bonus sont facultatifs et cette version suit le périmètre de base.
+- **R11** impose la même classe au mentor et à la discipline, y compris lors d’une réactivation.
+- Dans **Trainings**, cochez **Only available compatible venues** pour filtrer les lieux par type, capacité et disponibilité. Chaque classe a son propre son de planification.
+- Dans **Calendar**, déplacez une séance planifiée à la souris. L’aperçu suit la demi-heure la plus proche. Échap annule le geste. La durée est conservée et les règles sont revérifiées.
+- **Master of the Sanctuary** récompense 10 heures planifiées de disciplines de Clerc. Les données initiales totalisent 8,5 heures sur un maximum de 9. Pour une démonstration, passez le plafond de *Blessings* à 4 heures et ajoutez 1,5 heure le lundi à 10 h 30 avec Thorvald au *Dawn Sanctuary*.
+- Les tuiles du menu s’animent au survol et au clavier si les animations de menu Windows sont activées.
+
+### Import CSV
+
+Ouvrez **Import CSV** depuis le menu. Le [fichier exemple](docs/import-example.csv) ajoute une demi-heure de *Blessings* sur les données initiales. Le format UTF-8 accepte le point-virgule ou la virgule, les identifiants des fichiers JSON, les jours en anglais et les heures au format `HH:mm`. Gardez l’en-tête et une séance par ligne. Les lignes valides sont enregistrées immédiatement dans l’ordre du fichier. Le rapport indique le numéro et le motif de chaque refus. Les feuilles de route exportées pour Excel ont un autre format.
+
+## Difficultés rencontrées
 
 Deux difficultés structurent le code. Lors d’une modification, le service retire l’ancienne séance des comparaisons de créneaux et des totaux hebdomadaires. Lors du dessin du calendrier, chaque séance prend le premier couloir disponible du jour pour que les cartes simultanées restent visibles.

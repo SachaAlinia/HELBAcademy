@@ -25,8 +25,7 @@ public sealed class ExportService
         ArgumentException.ThrowIfNullOrWhiteSpace(folder);
         List<Discipline> disciplines = _store.Disciplines.GetAll();
         List<Venue> venues = _store.Venues.GetAll();
-        var trainingService = new TrainingService(_store);
-        List<Training> trainings = trainingService.GetAll();
+        List<Training> trainings = _store.Trainings.GetAll();
         int count = 0;
         // La comparaison ignore la casse pour repérer les noms équivalents.
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

@@ -111,7 +111,7 @@ public sealed class DashboardService
         return count;
     }
 
-    // Vérifie les quatre objectifs de la guilde à partir des disciplines, de l’endurance, des
+    // Vérifie les cinq objectifs de la guilde à partir des disciplines, de l’endurance, des
     // lieux et du nombre de séances.
     private List<Achievement> EvaluateAchievements(List<Measure> mentors, List<Measure> venues, List<Measure> incompleteDisciplines, int plannedTrainings)
     {
@@ -123,12 +123,18 @@ public sealed class DashboardService
         bool allVenuesUsed = venues.Count > 0;
         foreach (Measure venue in venues)
             if (venue.Value == 0) allVenuesUsed = false;
+        List<Discipline> disciplines = _store.Disciplines.GetAll();
+        decimal clericHours = 0;
+        foreach (Discipline discipline in disciplines)
+            if (discipline.HeroClass == HeroClass.Cleric)
+                clericHours += CatalogRules.Hours(_store, discipline.Id, "discipline");
         return new List<Achievement>
         {
-            new Achievement { Title = "Complete grimoire", Description = "Fill every discipline's weekly training hours.", Unlocked = _store.Disciplines.GetAll().Count > 0 && incompleteDisciplines.Count == 0 },
+            new Achievement { Title = "Complete grimoire", Description = "Fill every discipline's weekly training hours.", Unlocked = disciplines.Count > 0 && incompleteDisciplines.Count == 0 },
             new Achievement { Title = "Rested mentors", Description = "Keep every mentor at 80% endurance or below.", Unlocked = rested },
             new Achievement { Title = "Every venue serves", Description = "Plan at least one training session in every venue.", Unlocked = allVenuesUsed },
-            new Achievement { Title = "Thriving academy", Description = "Plan at least 25 training sessions.", Unlocked = plannedTrainings >= 25 }
+            new Achievement { Title = "Thriving academy", Description = "Plan at least 25 training sessions.", Unlocked = plannedTrainings >= 25 },
+            new Achievement { Title = "Master of the Sanctuary", Description = "Plan at least 10 hours across Cleric disciplines.", Unlocked = clericHours >= 10m }
         };
     }
 

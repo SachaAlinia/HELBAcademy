@@ -29,6 +29,7 @@ partial class TrainingsForm
     private ComboBox cmbMentor;
     private Label lblcmbMentor;
     private ComboBox cmbVenue;
+    private CheckBox chkCompatibleVenues;
     private Label lblcmbVenue;
     private ComboBox cmbDay;
     private Label lblcmbDay;
@@ -76,6 +77,7 @@ partial class TrainingsForm
         cmbMentor = new ComboBox();
         lblcmbMentor = new Label();
         cmbVenue = new ComboBox();
+        chkCompatibleVenues = new CheckBox();
         lblcmbVenue = new Label();
         cmbDay = new ComboBox();
         lblcmbDay = new Label();
@@ -138,12 +140,12 @@ partial class TrainingsForm
         grpDetails.Name = "grpDetails";
         grpDetails.Text = "Training";
         grpDetails.Location = new Point(790, 93);
-        grpDetails.Size = new Size(376, 272);
+        grpDetails.Size = new Size(376, 298);
         grpDetails.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         grpDetails.TabIndex = 5;
         grpCancellation.Name = "grpCancellation";
         grpCancellation.Text = "Cancellation";
-        grpCancellation.Location = new Point(790, 382);
+        grpCancellation.Location = new Point(790, 408);
         grpCancellation.Size = new Size(376, 134);
         grpCancellation.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         grpCancellation.TabIndex = 6;
@@ -162,22 +164,22 @@ partial class TrainingsForm
         txtReason.TabIndex = 1;
         lblSousStatus.Name = "lblSousStatus";
         lblSousStatus.Text = "New session";
-        lblSousStatus.Location = new Point(16, 202);
+        lblSousStatus.Location = new Point(16, 228);
         lblSousStatus.Size = new Size(344, 22);
-        lblSousStatus.TabIndex = 12;
+        lblSousStatus.TabIndex = 13;
         btnNew.Name = "btnNew";
         btnNew.Text = "New training session";
-        btnNew.Location = new Point(16, 228);
+        btnNew.Location = new Point(16, 254);
         btnNew.Size = new Size(168, 32);
-        btnNew.TabIndex = 13;
+        btnNew.TabIndex = 14;
         // Le nom à droite de += désigne la méthode appelée dans le fichier de la fenêtre lors du
         // clic.
         btnNew.Click += NewClicked;
         btnSave.Name = "btnSave";
         btnSave.Text = "Save";
-        btnSave.Location = new Point(192, 228);
+        btnSave.Location = new Point(192, 254);
         btnSave.Size = new Size(168, 32);
-        btnSave.TabIndex = 14;
+        btnSave.TabIndex = 15;
         btnSave.Click += SaveClicked;
         btnCancel.Name = "btnCancel";
         btnCancel.Text = "Cancel session";
@@ -200,6 +202,14 @@ partial class TrainingsForm
         btnDelete.Enabled = false;
         btnDelete.TabIndex = 4;
         btnDelete.Click += DeleteClicked;
+        chkCompatibleVenues.Name = "chkCompatibleVenues";
+        chkCompatibleVenues.Text = "Only available compatible venues";
+        chkCompatibleVenues.AccessibleDescription = "Filters by required venue type, capacity and availability for the selected time.";
+        chkCompatibleVenues.Location = new Point(16, 196);
+        chkCompatibleVenues.AutoSize = true;
+        chkCompatibleVenues.TabIndex = 12;
+        chkCompatibleVenues.CheckedChanged += VenueCriteriaChanged;
+        grpDetails.Controls.Add(chkCompatibleVenues);
         grpDetails.Controls.Add(lblSousStatus);
         grpDetails.Controls.Add(btnNew);
         grpDetails.Controls.Add(btnSave);
@@ -220,6 +230,7 @@ partial class TrainingsForm
         cmbDiscipline.AccessibleName = "Discipline";
         cmbDiscipline.TabIndex = 1;
         grpDetails.Controls.Add(lblcmbDiscipline);
+        cmbDiscipline.SelectedIndexChanged += VenueCriteriaChanged;
         grpDetails.Controls.Add(cmbDiscipline);
         lblcmbMentor.Name = "lblcmbMentor";
         lblcmbMentor.Text = "Mentor";
@@ -259,6 +270,7 @@ partial class TrainingsForm
         cmbDay.AccessibleName = "Day";
         cmbDay.TabIndex = 7;
         grpDetails.Controls.Add(lblcmbDay);
+        cmbDay.SelectedIndexChanged += VenueCriteriaChanged;
         grpDetails.Controls.Add(cmbDay);
         lblcmbStart.Name = "lblcmbStart";
         lblcmbStart.Text = "Start";
@@ -272,6 +284,7 @@ partial class TrainingsForm
         cmbStart.AccessibleName = "Start time";
         cmbStart.TabIndex = 9;
         grpDetails.Controls.Add(lblcmbStart);
+        cmbStart.SelectedIndexChanged += VenueCriteriaChanged;
         grpDetails.Controls.Add(cmbStart);
         lblcmbEnd.Name = "lblcmbEnd";
         lblcmbEnd.Text = "End";
@@ -285,6 +298,7 @@ partial class TrainingsForm
         cmbEnd.AccessibleName = "End time";
         cmbEnd.TabIndex = 11;
         grpDetails.Controls.Add(lblcmbEnd);
+        cmbEnd.SelectedIndexChanged += VenueCriteriaChanged;
         grpDetails.Controls.Add(cmbEnd);
         colDayText.Name = "colDayText";
         colDayText.HeaderText = "Day";
@@ -331,7 +345,7 @@ partial class TrainingsForm
         AutoScaleDimensions = new SizeF(7F, 15F);
         AutoScaleMode = AutoScaleMode.Font;
         ClientSize = new Size(1182, 569);
-        MinimumSize = new Size(1030, 568);
+        MinimumSize = new Size(1030, 594);
         Name = "TrainingsForm";
         StartPosition = FormStartPosition.CenterParent;
         Text = "Training sessions — Hero Academy";

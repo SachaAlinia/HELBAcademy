@@ -13,6 +13,7 @@ partial class MainForm
     private Label lblSousWelcome;
     private Label lblSectionPrestige;
     private Button btnPreviewRoadmaps;
+    private Button btnImport;
     private Button btnSound;
     private TableLayoutPanel tileLayout;
     private Controls.Tile tileMentors;
@@ -38,6 +39,7 @@ partial class MainForm
         lblSousWelcome = new Label();
         lblSectionPrestige = new Label();
         btnPreviewRoadmaps = new Button();
+        btnImport = new Button();
         btnSound = new Button();
         tileLayout = new TableLayoutPanel();
         tileMentors = new Controls.Tile();
@@ -60,7 +62,7 @@ partial class MainForm
         lblSousWelcome.Name = "lblSousWelcome";
         lblSousWelcome.Text = "Train tomorrow’s heroes. Build a legendary academy.";
         lblSousWelcome.Location = new Point(34, 82);
-        lblSousWelcome.Size = new Size(650, 28);
+        lblSousWelcome.Size = new Size(540, 28);
         lblSousWelcome.TabIndex = 1;
         lblSectionPrestige.Name = "lblSectionPrestige";
         lblSectionPrestige.Text = "Prestige";
@@ -69,6 +71,13 @@ partial class MainForm
         lblSectionPrestige.Size = new Size(270, 40);
         lblSectionPrestige.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         lblSectionPrestige.TabIndex = 2;
+        btnImport.Name = "btnImport";
+        btnImport.Text = "Import CSV";
+        btnImport.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        btnImport.Location = new Point(610, 80);
+        btnImport.Size = new Size(138, 34);
+        btnImport.TabIndex = 6;
+        btnImport.Click += ImportClicked;
         btnPreviewRoadmaps.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         btnPreviewRoadmaps.Location = new Point(760, 80);
         btnPreviewRoadmaps.Name = "btnPreviewRoadmaps";
@@ -178,6 +187,7 @@ partial class MainForm
         Controls.Add(lblSousWelcome);
         Controls.Add(lblSectionPrestige);
         Controls.Add(btnPreviewRoadmaps);
+        Controls.Add(btnImport);
         Controls.Add(btnSound);
         Controls.Add(tileLayout);
         AutoScaleDimensions = new SizeF(7F, 15F);
