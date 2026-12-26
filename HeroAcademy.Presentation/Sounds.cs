@@ -1,42 +1,43 @@
-// Presentation / Sounds.cs
-// Pilote les fichiers audio via le lecteur multimédia Windows. Musique et effets peuvent se
-// superposer.
-
 using System.Runtime.InteropServices;
 using System.Text;
 using HeroAcademy.Models;
 
 namespace HeroAcademy.Presentation;
 
-/// <summary>
-/// Background music and sound effects (files of the Sounds folder, next to the executable).
-///
-/// Sound effects share the same mute setting.
-/// It uses MCI, the media player built into Windows (winmm.dll), because it can play
-/// several sounds at the same time: the music keeps playing during the clicks.
-/// The simpler SoundPlayer class plays only one sound at a time: each click would stop the music.
-/// </summary>
+// Le lecteur MCI intégré à Windows peut jouer la musique et un effet en même temps.
+// Chaque fichier WAV reçoit un nom court, utilisé ensuite dans les commandes de lecture.
 internal static class Sounds
 {
-    // Declaration of a Windows function written in C (this is called "P/Invoke").
-    // We send it text commands: "play music", "pause music"...
+    // DllImport permet d'appeler la fonction Windows depuis C#.
     [DllImport("winmm.dll", CharSet = CharSet.Unicode)]
     private static extern int mciSendString(string command, StringBuilder? answer, int answerSize, IntPtr window);
 
-    private const int MusicVolume = 300; // from 0 to 1000
+    // Les volumes MCI vont de 0 à 1000. Les clics doivent rester audibles sur la musique.
+    private const int MusicVolume = 300;
     private const int EffectsVolume = 800;
-
     private static bool _opened;
-
-    /// <summary>False when the player has turned the sound off.</summary>
     public static bool IsOn { get; private set; } = true;
 
-    /// <summary>Starts the background music, which plays in a loop.</summary>
     public static void StartMusic()
     {
         Open();
         if (IsOn)
+        {
             Send("play music repeat");
+        }
+    }
+
+    public static void Toggle()
+    {
+        IsOn = !IsOn;
+        if (IsOn)
+        {
+            Send("play music repeat");
+        }
+        else
+        {
+            Send("pause music");
+        }
     }
 
     public static void Click()
@@ -51,14 +52,15 @@ internal static class Sounds
 
     public static void TrainingScheduled(HeroClass heroClass)
     {
-        Play(heroClass switch
+        // Les noms des quatre effets correspondent aux classes écrites en minuscules.
+        if (Enum.IsDefined(heroClass))
         {
-            HeroClass.Warrior => "warrior",
-            HeroClass.Mage => "mage",
-            HeroClass.Ranger => "ranger",
-            HeroClass.Cleric => "cleric",
-            _ => "success"
-        });
+            Play(heroClass.ToString().ToLowerInvariant());
+        }
+        else
+        {
+            Success();
+        }
     }
 
     public static void Fanfare()
@@ -66,57 +68,48 @@ internal static class Sounds
         Play("fanfare");
     }
 
-    /// <summary>Turns the music and the effects off or back on.</summary>
-    public static void Toggle()
+    private static void Play(string name)
     {
-        IsOn = !IsOn;
-        if (IsOn)
-            Send("play music repeat");
-        else
-            Send("pause music");
+        if (!IsOn)
+        {
+            return;
+        }
+        Open();
+        Send("play " + name + " from 0");
     }
 
-    /// <summary>Releases the sounds (call it when the application closes).</summary>
+    private static void Open()
+    {
+        // Ne pas rouvrir les fichiers à chaque clic.
+        if (_opened)
+        {
+            return;
+        }
+        _opened = true;
+
+        OpenFile("music", MusicVolume);
+        OpenFile("click", EffectsVolume);
+        OpenFile("success", EffectsVolume);
+        OpenFile("fanfare", EffectsVolume);
+        foreach (HeroClass heroClass in Enum.GetValues(typeof(HeroClass)))
+        {
+            OpenFile(heroClass.ToString().ToLowerInvariant(), EffectsVolume);
+        }
+    }
+
+    private static void OpenFile(string name, int volume)
+    {
+        string path = Path.Combine(AppContext.BaseDirectory, "Sounds", name + ".wav");
+        Send("open \"" + path + "\" type mpegvideo alias " + name);
+        Send("setaudio " + name + " volume to " + volume);
+    }
+
     public static void Close()
     {
         Send("close all");
         _opened = false;
     }
 
-    private static void Play(string name)
-    {
-        if (!IsOn)
-            return;
-        Open();
-        Send("play " + name + " from 0");
-    }
-
-    // Each file is opened only once, under a short name (an "alias").
-    private static void Open()
-    {
-        if (_opened)
-            return;
-        _opened = true;
-
-        OpenFile("music.wav", "music", MusicVolume);
-        OpenFile("click.wav", "click", EffectsVolume);
-        OpenFile("success.wav", "success", EffectsVolume);
-        OpenFile("fanfare.wav", "fanfare", EffectsVolume);
-        OpenFile("warrior.wav", "warrior", EffectsVolume);
-        OpenFile("mage.wav", "mage", EffectsVolume);
-        OpenFile("ranger.wav", "ranger", EffectsVolume);
-        OpenFile("cleric.wav", "cleric", EffectsVolume);
-    }
-
-    private static void OpenFile(string file, string name, int volume)
-    {
-        var path = Path.Combine(AppContext.BaseDirectory, "Sounds", file);
-        Send("open \"" + path + "\" type mpegvideo alias " + name);
-        Send("setaudio " + name + " volume to " + volume);
-    }
-
-    // Sound must never crash the application (no speaker, missing file,
-    // computer not running Windows...): errors are simply ignored.
     private static void Send(string command)
     {
         try
@@ -125,6 +118,7 @@ internal static class Sounds
         }
         catch (Exception)
         {
+            // Si le lecteur multimédia est indisponible, l'académie reste utilisable sans son.
         }
     }
 }

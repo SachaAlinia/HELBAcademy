@@ -1,6 +1,5 @@
-// Presentation / CalendarForm.Designer.cs
-// Construit les contrôles de CalendarForm et relie leurs événements aux méthodes définies dans
-// CalendarForm.cs.
+// Le concepteur de Visual Studio gère la mise en page et les événements.
+// Les méthodes appelées par ces événements se trouvent dans CalendarForm.cs.
 
 using HeroAcademy.Presentation.Controls;
 
@@ -18,8 +17,7 @@ partial class CalendarForm
     private Label lblTitreCalendar = null!;
     private Label lblSousDragHint = null!;
 
-    // Appelée par le constructeur de la fenêtre, cette méthode instancie et configure ses
-    // contrôles.
+    // Le constructeur appelle cette méthode pour créer et configurer les contrôles.
     private void InitializeComponent()
     {
         calendar = new WeekCalendar();
@@ -44,6 +42,8 @@ partial class CalendarForm
         lblShow.AutoSize = true;
         lblShow.Margin = new Padding(3, 6, 8, 3);
         lblShow.TabIndex = 0;
+
+        // L'ordre des choix suit l'énumération CalendarScope.
         scope.Name = "scope";
         scope.DropDownStyle = ComboBoxStyle.DropDownList;
         scope.Items.AddRange(new object[] { "Whole academy", "Mentor", "Venue", "Discipline" });
@@ -84,6 +84,8 @@ partial class CalendarForm
         lblSousDragHint.Dock = DockStyle.Top;
         lblSousDragHint.Size = new Size(1148, 24);
         lblSousDragHint.TabIndex = 2;
+
+        // Le calendrier remplit l'espace libre sous les filtres.
         calendar.Name = "calendar";
         calendar.Dock = DockStyle.Fill;
         calendar.AccessibleName = "Weekly training schedule";
@@ -96,7 +98,7 @@ partial class CalendarForm
         Name = "CalendarForm";
         AutoScaleDimensions = new SizeF(7F, 15F);
         AutoScaleMode = AutoScaleMode.Font;
-        // WinForms appelle cette méthode au chargement initial de la fenêtre.
+        // WinForms appelle OpenCalendar à la première ouverture de la fenêtre.
         Load += OpenCalendar;
         Text = "Weekly calendar";
         StartPosition = FormStartPosition.CenterParent;

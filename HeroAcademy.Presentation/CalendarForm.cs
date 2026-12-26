@@ -1,81 +1,102 @@
-// Presentation / CalendarForm.cs
-// Relie les filtres et le calendrier dessiné aux séances renvoyées par le service métier.
-
 using HeroAcademy.BusinessLogic;
 using HeroAcademy.Models;
 
 namespace HeroAcademy.Presentation;
 
+// F5. La fenêtre gère les filtres. WeekCalendar dessine les cartes.
 public partial class CalendarForm : Form
 {
-    private readonly Academy academy;
-    private bool filling;
+    private readonly Academy _academy;
+    private bool _loading;
+
     public CalendarForm(Academy academy)
     {
-        this.academy = academy;
+        _academy = academy;
         InitializeComponent();
         calendar.SessionMoved += MoveSession;
         Theme.Apply(this);
     }
-    private void OpenCalendar(object? sender, EventArgs e) => scope.SelectedIndex = 0;
-    private void ChangeScope(object? sender, EventArgs e) => Messages.Run(FillFilter);
-    private void ChangeFilter(object? sender, EventArgs e)
+
+    private void OpenCalendar(object? sender, EventArgs e)
     {
-        if (!filling) Messages.Run(RefreshCalendar);
+        // Sélectionner « Whole academy » lance aussi le premier chargement.
+        scope.SelectedIndex = 0;
     }
-    // Le premier filtre détermine quelles entités proposer dans la seconde liste.
+
+    private void ChangeScope(object? sender, EventArgs e)
+    {
+        Messages.Run(FillFilter);
+    }
+
     private void FillFilter()
     {
-        filling = true;
+        // La deuxième liste dépend du choix de la première. Pendant son remplissage,
+        // les changements de sélection ne doivent pas redessiner le calendrier.
+        _loading = true;
         try
         {
             entity.Items.Clear();
-            entity.Enabled = false;
             switch ((CalendarScope)scope.SelectedIndex)
             {
-                case CalendarScope.Mentor: entity.Items.AddRange(academy.Mentors.GetAll().ToArray()); break;
-                case CalendarScope.Venue: entity.Items.AddRange(academy.Venues.GetAll().ToArray()); break;
-                case CalendarScope.Discipline: entity.Items.AddRange(academy.Disciplines.GetAll().ToArray()); break;
+                case CalendarScope.Mentor:
+                    entity.Items.AddRange(_academy.Mentors.GetAll().ToArray());
+                    break;
+                case CalendarScope.Venue:
+                    entity.Items.AddRange(_academy.Venues.GetAll().ToArray());
+                    break;
+                case CalendarScope.Discipline:
+                    entity.Items.AddRange(_academy.Disciplines.GetAll().ToArray());
+                    break;
             }
-            if (entity.Items.Count > 0)
+
+            entity.Enabled = entity.Items.Count > 0;
+            if (entity.Enabled)
             {
                 entity.SelectedIndex = 0;
-                entity.Enabled = true;
             }
         }
-        finally { filling = false; }
+        finally
+        {
+            _loading = false;
+        }
         RefreshCalendar();
+    }
+
+    private void ChangeFilter(object? sender, EventArgs e)
+    {
+        if (!_loading)
+        {
+            Messages.Run(RefreshCalendar);
+        }
+    }
+
+    private void RefreshCalendar()
+    {
+        var kind = (CalendarScope)scope.SelectedIndex;
+        var selected = entity.SelectedItem as Entity;
+        CalendarSnapshot snapshot = _academy.Trainings.GetCalendarSnapshot(kind, selected?.Id, cancelled.Checked);
+
+        calendar.Display(snapshot.Sessions);
+        summary.Text = $"{snapshot.PlannedCount} planned  ·  {snapshot.PlannedHours:0.##} h";
+        if (cancelled.Checked)
+        {
+            summary.Text += $"  ·  {snapshot.CancelledCount} cancelled";
+        }
     }
 
     private void MoveSession(int id, WeekDay day, TimeOnly start)
     {
         try
         {
-            Training session = academy.Trainings.GetById(id)
-                ?? throw new InvalidOperationException($"Training #{id} no longer exists.");
-            TimeSpan duration = session.EndTime - session.StartTime;
-            session.WeekDay = day;
-            session.StartTime = start;
-            session.EndTime = start.Add(duration);
-            academy.Trainings.Update(session);
+            _academy.Trainings.Move(id, day, start);
             Sounds.Success();
         }
         catch (Exception exception)
         {
             Messages.Show(exception);
         }
-        Messages.Run(RefreshCalendar);
-    }
 
-    // Récupère les séances et leurs totaux pour que le dessin et le résumé reflètent le même
-    // filtre.
-    private void RefreshCalendar()
-    {
-        var kind = (CalendarScope)scope.SelectedIndex;
-        var selected = entity.SelectedItem as Entity;
-        CalendarSnapshot snapshot = academy.Trainings.GetCalendarSnapshot(kind, selected?.Id, cancelled.Checked);
-        calendar.Display(snapshot.Sessions);
-        summary.Text = $"{snapshot.PlannedCount} planned  ·  {snapshot.PlannedHours:0.##} h" +
-            (cancelled.Checked ? $"  ·  {snapshot.CancelledCount} cancelled" : "");
+        // Après un refus, la carte revient ainsi à sa position enregistrée.
+        Messages.Run(RefreshCalendar);
     }
 }

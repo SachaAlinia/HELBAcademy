@@ -1,6 +1,3 @@
-// Presentation / Program.cs
-// Point d’entrée appelé au lancement de l’exécutable WinForms depuis Visual Studio.
-
 using HeroAcademy.BusinessLogic;
 
 namespace HeroAcademy.Presentation;
@@ -14,15 +11,16 @@ internal static class Program
         ApplicationConfiguration.Initialize();
         try
         {
-            // Le chemin part du dossier de l’exécutable : c’est la copie de Data utilisée
-            // pendant cette exécution.
-            var academy = new Academy(Path.Combine(AppContext.BaseDirectory, "Data"));
-            // Le formulaire reçoit l’académie créée juste avant. La boucle WinForms traite
-            // ensuite les événements.
+            // Le dossier Data est à côté de l'exécutable, quel que soit le dossier de lancement.
+            // Le menu transmet ensuite cette unique académie aux autres fenêtres.
+            string dataDirectory = Path.Combine(AppContext.BaseDirectory, "Data");
+            var academy = new Academy(dataDirectory);
+            // La boucle WinForms traite les événements jusqu'à la fermeture du menu.
             Application.Run(new MainForm(academy));
         }
         catch (Exception exception)
         {
+            // Par exemple, un JSON invalide peut empêcher l'ouverture du menu.
             Messages.Show(exception);
         }
     }

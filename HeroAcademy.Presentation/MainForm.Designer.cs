@@ -1,6 +1,5 @@
-// Presentation / MainForm.Designer.cs
-// Construit les contrôles de MainForm et relie leurs événements aux méthodes définies dans
-// MainForm.cs.
+// Le concepteur de Visual Studio gère la mise en page et les événements.
+// Les méthodes appelées par ces événements se trouvent dans MainForm.cs.
 
 #nullable disable
 
@@ -30,8 +29,7 @@ partial class MainForm
         base.Dispose(disposing);
     }
 
-    // Appelée par le constructeur de la fenêtre, cette méthode instancie et configure ses
-    // contrôles.
+    // Le constructeur appelle cette méthode pour créer et configurer les contrôles.
     private void InitializeComponent()
     {
         components = new System.ComponentModel.Container();
@@ -85,8 +83,7 @@ partial class MainForm
         btnPreviewRoadmaps.TabIndex = 3;
         btnPreviewRoadmaps.Text = "Preview roadmaps";
         btnPreviewRoadmaps.UseVisualStyleBackColor = true;
-        // Le nom à droite de += désigne la méthode appelée dans le fichier de la fenêtre lors du
-        // clic.
+        // À droite de +=, on indique la méthode à appeler lors du clic.
         btnPreviewRoadmaps.Click += PreviewRoadmapsClicked;
         btnSound.Name = "btnSound";
         btnSound.Text = "♪ Sound on";
@@ -96,6 +93,8 @@ partial class MainForm
         btnSound.TabIndex = 4;
         btnSound.UseVisualStyleBackColor = true;
         btnSound.Click += SoundClicked;
+
+        // Les sept tuiles occupent deux lignes. La seconde ligne est centrée.
         tileLayout.Name = "tileLayout";
         tileLayout.Location = new Point(26, 140);
         tileLayout.Size = new Size(1064, 432);
@@ -113,6 +112,8 @@ partial class MainForm
         tileLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 12.5F));
         tileLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
         tileLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
+
+        // Chaque tuile associe un titre et un symbole à sa méthode de clic.
         tileMentors.Name = "tileMentors";
         tileMentors.Symbol = "⚔";
         tileMentors.Title = "Mentors";
@@ -197,7 +198,7 @@ partial class MainForm
         Name = "MainForm";
         StartPosition = FormStartPosition.CenterScreen;
         Text = "Hero Academy";
-        // WinForms appelle cette méthode au chargement initial de la fenêtre.
+        // WinForms appelle FormLoaded à la première ouverture de la fenêtre.
         Load += FormLoaded;
         FormClosed += FormClosedHandler;
         tileLayout.ResumeLayout(false);

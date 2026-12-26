@@ -1,6 +1,5 @@
-// Presentation / MentorsForm.Designer.cs
-// Construit les contrôles de MentorsForm et relie leurs événements aux méthodes définies dans
-// MentorsForm.cs.
+// Le concepteur de Visual Studio gère la mise en page et les événements.
+// Les méthodes appelées par ces événements se trouvent dans MentorsForm.cs.
 
 #nullable disable
 
@@ -41,8 +40,7 @@ partial class MentorsForm
         base.Dispose(disposing);
     }
 
-    // Appelée par le constructeur de la fenêtre, cette méthode instancie et configure ses
-    // contrôles.
+    // Le constructeur appelle cette méthode pour créer et configurer les contrôles.
     private void InitializeComponent()
     {
         components = new System.ComponentModel.Container();
@@ -94,6 +92,8 @@ partial class MentorsForm
         txtSearch.Location = new Point(100, 54);
         txtSearch.Size = new Size(260, 27);
         txtSearch.TextChanged += FilterChanged;
+
+        // Liste en lecture seule. La saisie se fait dans la fiche de droite.
         grid.Name = "grid";
         grid.TabIndex = 3;
         grid.Location = new Point(16, 91);
@@ -113,6 +113,8 @@ partial class MentorsForm
         grid.RowTemplate.Height = 30;
         grid.SelectionChanged += GridSelectionChanged;
         grid.CellFormatting += GridCellFormatting;
+
+        // La fiche réunit les champs, le médaillon de classe et la jauge d'endurance.
         grpDetails.Name = "grpDetails";
         grpDetails.TabIndex = 4;
         grpDetails.Text = "Mentor details";
@@ -132,8 +134,7 @@ partial class MentorsForm
         btnNew.Text = "New";
         btnNew.Location = new Point(15, 325);
         btnNew.Size = new Size(101, 32);
-        // Le nom à droite de += désigne la méthode appelée dans le fichier de la fenêtre lors du
-        // clic.
+        // À droite de +=, on indique la méthode à appeler lors du clic.
         btnNew.Click += NewClicked;
         btnSave.Name = "btnSave";
         btnSave.TabIndex = 11;
@@ -233,8 +234,7 @@ partial class MentorsForm
         grpDetails.Controls.Add(numEndurance);
         colName.Name = "colName";
         colName.HeaderText = "Name";
-        // DataPropertyName indique quelle propriété de l’objet lié doit être affichée dans la
-        // colonne.
+        // DataPropertyName relie la colonne à une propriété de l'objet affiché.
         colName.DataPropertyName = "Name";
         colName.FillWeight = 110;
         colNickname.Name = "colNickname";
@@ -273,7 +273,7 @@ partial class MentorsForm
         Name = "MentorsForm";
         StartPosition = FormStartPosition.CenterParent;
         Text = "Mentors — Hero Academy";
-        // WinForms appelle cette méthode au chargement initial de la fenêtre.
+        // WinForms appelle FormLoaded à la première ouverture de la fenêtre.
         Load += FormLoaded;
         ((System.ComponentModel.ISupportInitialize)grid).EndInit();
         ((System.ComponentModel.ISupportInitialize)numLevel).EndInit();

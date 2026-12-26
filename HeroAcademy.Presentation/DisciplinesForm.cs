@@ -1,16 +1,13 @@
-// Presentation / DisciplinesForm.cs
-// Permet de rechercher et modifier une discipline, avec son groupe, son type de lieu et son
-// volume horaire.
-
 using HeroAcademy.BusinessLogic;
 using HeroAcademy.Models;
 
 namespace HeroAcademy.Presentation;
 
+// F2. Le filtre choisit les lignes visibles et la fiche modifie la discipline sélectionnée.
 public partial class DisciplinesForm : Form
 {
     private readonly Academy _academy;
-    private int _currentId;
+    private int _currentId; // 0 indique une nouvelle fiche.
     private bool _loading = true;
 
     public DisciplinesForm(Academy academy)
@@ -19,141 +16,138 @@ public partial class DisciplinesForm : Form
         InitializeComponent();
         grid.AutoGenerateColumns = false;
         Theme.Apply(this);
-        grid.BackgroundColor = Theme.Background;
-        grid.DefaultCellStyle.SelectionBackColor = Color.FromArgb(95, 73, 36);
-        grid.DefaultCellStyle.SelectionForeColor = Theme.LightGold;
+        Theme.StyleCatalogGrid(grid);
     }
 
     private void FormLoaded(object? sender, EventArgs e)
     {
-        // A partially loaded editor must not offer actions against incomplete lists.
-        if (!Messages.Run(InitializeData)) Close();
+        if (!Messages.Run(InitializeData))
+        {
+            Close();
+        }
     }
 
     // Remplit les listes nécessaires à la fiche avant le premier affichage des données.
     private void InitializeData()
     {
-        foreach (HeroClass heroClass in Enum.GetValues(typeof(HeroClass))) cmbClass.Items.Add(DisplayNames.Of(heroClass));
-        cmbFilter.Items.Add("(All venues)");
-        foreach (VenueType type in Enum.GetValues(typeof(VenueType)))
-        {
-            cmbVenue.Items.Add(DisplayNames.Of(type));
-            cmbFilter.Items.Add(DisplayNames.Of(type));
-        }
-        cmbFilter.SelectedIndex = 0;
-        _loading = false;
+        UiBindings.FillClasses(cmbClass);
+        UiBindings.FillVenueTypes(cmbVenue, cmbFilter, "(All venues)");
         Reload();
     }
 
     private void FilterChanged(object? sender, EventArgs e)
     {
-        if (!_loading) Messages.Run(Reload);
+        if (!_loading)
+        {
+            Messages.Run(Reload);
+        }
     }
 
-    // Recharge la grille selon les filtres actuels. L’identifiant sert à retrouver la sélection.
     private void Reload()
     {
-        int selectedId = _currentId;
+        // Changer la source déclenche SelectionChanged. On attend que la grille
+        // ait retrouvé la bonne ligne avant de remplir la fiche.
         _loading = true;
         try
         {
-            VenueType? venueType = cmbFilter.SelectedIndex > 0 ? (VenueType)(cmbFilter.SelectedIndex - 1) : null;
-            grid.DataSource = _academy.Disciplines.Search(txtSearch.Text, venueType);
-            UiBindings.SelectRow(grid, selectedId);
+            VenueType? type = UiBindings.SelectedVenueType(cmbFilter);
+            grid.DataSource = _academy.Disciplines.Search(txtSearch.Text, type);
+            UiBindings.SelectRow(grid, _currentId);
         }
-        finally { _loading = false; }
-        if (grid.SelectedRows.Count > 0) DisplaySelection();
-        else ClearDetails();
+        finally
+        {
+            _loading = false;
+        }
+        DisplaySelection();
     }
 
     private void GridSelectionChanged(object? sender, EventArgs e)
     {
-        if (!_loading && grid.SelectedRows.Count > 0) Messages.Run(DisplaySelection);
+        if (!_loading && grid.SelectedRows.Count > 0)
+        {
+            Messages.Run(DisplaySelection);
+        }
     }
 
-    // Recopie la ligne sélectionnée dans les champs que l’utilisateur peut consulter ou
-    // modifier.
     private void DisplaySelection()
     {
-        var item = grid.SelectedRows[0].DataBoundItem as Discipline;
-        if (item == null) return;
-        _loading = true;
-        try
+        // En l'absence de sélection, les valeurs par défaut du modèle préparent une création.
+        var discipline = UiBindings.SelectedRow(grid) as Discipline;
+        if (discipline == null)
         {
-            _currentId = item.Id;
-            txtName.Text = item.Name;
-            cmbClass.SelectedIndex = (int)item.HeroClass;
-            numApprentices.Value = item.Apprentices;
-            cmbVenue.SelectedIndex = (int)item.RequiredVenue;
-            numHours.Value = item.HoursPerWeek;
-            gauge.Value = _academy.Disciplines.PlannedHours(item.Id);
-            btnDelete.Enabled = true;
+            discipline = new Discipline();
         }
-        finally { _loading = false; }
+
+        _currentId = discipline.Id;
+        txtName.Text = discipline.Name;
+        cmbClass.SelectedIndex = (int)discipline.HeroClass;
+        numApprentices.Value = discipline.Apprentices;
+        cmbVenue.SelectedIndex = (int)discipline.RequiredVenue;
+        numHours.Value = discipline.HoursPerWeek;
+        gauge.Value = _currentId == 0 ? 0 : _academy.Disciplines.PlannedHours(_currentId);
+        btnDelete.Enabled = _currentId != 0;
     }
 
-    private void WeeklyHoursChanged(object? sender, EventArgs e)
-    {
-        gauge.Maximum = numHours.Value;
-    }
-
+    // Désélectionner la ligne avant de vider la fiche évite de recharger l'ancienne sélection.
     private void NewClicked(object? sender, EventArgs e)
     {
-        if (Messages.Run(ClearDetails)) txtName.Focus();
-    }
-
-    // Prépare une fiche neuve. La valeur zéro de l’identifiant distingue la création de la
-    // modification.
-    private void ClearDetails()
-    {
-        _loading = true;
-        try
+        grid.ClearSelection();
+        if (Messages.Run(DisplaySelection))
         {
-            grid.ClearSelection();
-            _currentId = 0;
-            txtName.Clear(); cmbClass.SelectedIndex = 0; cmbVenue.SelectedIndex = 0;
-            numApprentices.Value = 1; numHours.Value = 1;
-            gauge.Value = 0;
-            btnDelete.Enabled = false;
+            txtName.Focus();
         }
-        finally { _loading = false; }
     }
 
-    private void SaveClicked(object? sender, EventArgs e) { Messages.Run(SaveCurrent); }
+    private void SaveClicked(object? sender, EventArgs e)
+    {
+        Messages.Run(SaveCurrent);
+    }
 
-    // Construit l’objet à partir de la fiche, puis choisit l’ajout ou la modification selon son
-    // identifiant.
     private void SaveCurrent()
     {
-        var item = new Discipline
+        // Construire un nouvel objet laisse la ligne d'origine intacte si le service refuse.
+        var discipline = new Discipline
         {
             Id = _currentId,
-            Name = txtName.Text, HeroClass = (HeroClass)cmbClass.SelectedIndex,
-            Apprentices = (int)numApprentices.Value, RequiredVenue = (VenueType)cmbVenue.SelectedIndex,
+            Name = txtName.Text,
+            HeroClass = (HeroClass)cmbClass.SelectedIndex,
+            Apprentices = (int)numApprentices.Value,
+            RequiredVenue = (VenueType)cmbVenue.SelectedIndex,
             HoursPerWeek = numHours.Value
         };
-        if (_currentId == 0) _academy.Disciplines.Add(item);
-        else _academy.Disciplines.Update(item);
-        _currentId = item.Id;
+
+        if (_currentId == 0)
+        {
+            _academy.Disciplines.Add(discipline);
+        }
+        else
+        {
+            _academy.Disciplines.Update(discipline);
+        }
+
+        // Après un changement de nom ou de catégorie, un filtre pourrait masquer la fiche.
+        _currentId = discipline.Id;
         Sounds.Success();
-        // Keep the saved record visible after changing its name or filter category.
         _loading = true;
         txtSearch.Clear();
         cmbFilter.SelectedIndex = 0;
-        _loading = false;
         Reload();
     }
 
     private void DeleteClicked(object? sender, EventArgs e)
     {
-        if (grid.SelectedRows.Count > 0 && grid.SelectedRows[0].DataBoundItem is Discipline item &&
-            item.Id == _currentId && Messages.ConfirmDelete(item.Name))
+        var discipline = UiBindings.SelectedRow(grid) as Discipline;
+        if (discipline == null || discipline.Id != _currentId)
+        {
+            return;
+        }
+        if (Messages.ConfirmDelete(discipline.Name))
         {
             Messages.Run(DeleteCurrent);
         }
     }
 
-    // Transmet l’identifiant au service pour supprimer l’élément, puis actualise la liste.
+    // La suppression reste soumise au contrôle du service, même après confirmation.
     private void DeleteCurrent()
     {
         _academy.Disciplines.Delete(_currentId);
@@ -161,14 +155,23 @@ public partial class DisciplinesForm : Form
         Reload();
     }
 
-    private void GridCellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
+    private void WeeklyHoursChanged(object? sender, EventArgs e)
     {
-        if (e.RowIndex < 0 || grid.Columns[e.ColumnIndex].DataPropertyName != "ClassText") return;
-        var item = grid.Rows[e.RowIndex].DataBoundItem as Discipline;
-        if (item != null)
-        {
-            e.CellStyle.ForeColor = ControlPaint.Light(Theme.ClassColor(item.HeroClass), 0.3f);
-        }
+        // La jauge compare les heures déjà planifiées au nouveau plafond proposé.
+        gauge.Maximum = numHours.Value;
     }
 
+    private void GridCellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
+    {
+        if (e.RowIndex < 0 || e.ColumnIndex != colClassText.Index)
+        {
+            return;
+        }
+
+        var discipline = grid.Rows[e.RowIndex].DataBoundItem as Discipline;
+        if (discipline != null)
+        {
+            e.CellStyle.ForeColor = ControlPaint.Light(Theme.ClassColor(discipline.HeroClass), 0.3f);
+        }
+    }
 }

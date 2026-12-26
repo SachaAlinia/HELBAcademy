@@ -1,243 +1,202 @@
-// Presentation / WeekCalendar.cs
-// Dessine une semaine de séances. Les rectangles mémorisés pendant le dessin servent aussi à
-// retrouver la carte sous la souris.
-
 using HeroAcademy.BusinessLogic;
 using HeroAcademy.Models;
 
 namespace HeroAcademy.Presentation.Controls;
 
-public sealed class WeekCalendar : PaintedControl
+// F5. Ce fichier dessine la semaine. WeekCalendar.Mouse.cs gère le survol et les déplacements.
+public sealed partial class WeekCalendar : PaintedControl
 {
-    private readonly ToolTip hint = new();
-    private readonly List<(Rectangle Bounds, TrainingView Session)> cards = new();
-    private List<TrainingView> sessions = new();
-    private TrainingView? hovered;
     private const int TimeGutter = 56;
     private const int HeaderHeight = 34;
     private const int FooterHeight = 14;
     private const int DayCount = 5;
-    private static readonly int SlotCount = (int)(Timetable.Closing - Timetable.Opening).TotalMinutes / Timetable.StepMinutes;
-    private float DayWidth => (Width - TimeGutter - 2) / (float)DayCount;
-    private float SlotHeight => (Height - HeaderHeight - FooterHeight) / (float)SlotCount;
+    private static readonly int SlotCount =
+        (int)(Timetable.Closing - Timetable.Opening).TotalMinutes / Timetable.StepMinutes;
 
-    private TrainingView? dragSession;
-    private Point dragOrigin;
-    private float grabOffset;
-    private bool dragging;
-    private (WeekDay Day, TimeOnly Start)? dropTarget;
-    internal event Action<int, WeekDay, TimeOnly>? SessionMoved;
+    private List<TrainingView> _sessions = new List<TrainingView>();
+    private readonly List<Card> _cards = new List<Card>();
 
+    // Une carte mémorise son rectangle pour qu'un simple test de position
+    // retrouve la séance sous la souris, même quand deux séances commencent ensemble.
+    private sealed class Card
+    {
+        public TrainingView Session { get; }
+        public int Lane { get; }
+        public Rectangle Bounds { get; set; }
+
+        public Card(TrainingView session, int lane)
+        {
+            Session = session;
+            Lane = lane;
+        }
+    }
+
+    private float DayWidth
+    {
+        get { return (Width - TimeGutter - 2) / (float)DayCount; }
+    }
+
+    private float SlotHeight
+    {
+        get { return (Height - HeaderHeight - FooterHeight) / (float)SlotCount; }
+    }
 
     public void Display(List<TrainingView> sessions)
     {
         ResetDrag();
-        this.sessions = sessions;
-        hovered = null;
-        hint.SetToolTip(this, null);
+        _sessions = sessions;
+        _hovered = null;
+        _hint.SetToolTip(this, null);
         Invalidate();
     }
 
     protected override void Draw(Graphics g)
     {
-        const int left = TimeGutter, top = HeaderHeight, bottom = FooterHeight;
-        float dayWidth = DayWidth;
-        float slotHeight = SlotHeight;
-        cards.Clear();
-        if (dayWidth <= 0 || slotHeight <= 0) return;
-        using Pen hourLine = new(Theme.Border);
-        using Pen halfLine = new(Theme.Field);
-        using Font sessionHeading = new(Font.FontFamily, 8.5f, FontStyle.Bold, GraphicsUnit.Point);
-        using Font sessionBody = new(Font.FontFamily, 8f, FontStyle.Regular, GraphicsUnit.Point);
-        for (int slot = 0; slot <= SlotCount; slot++)
+        _cards.Clear();
+        if (DayWidth <= 0 || SlotHeight <= 0)
         {
-            float y = top + slot * slotHeight;
-            bool wholeHour = slot % 2 == 0;
-            g.DrawLine(wholeHour ? hourLine : halfLine, left, y, Width-2, y);
-            if (wholeHour) CaptionText(g, $"{8 + slot/2:00}:00", new(1,(int)y-10,left-2,20), Font, Theme.Muted);
-        }
-        for (int day = 0; day < DayCount; day++)
-        {
-            int x = (int)(left + day * dayWidth);
-            CaptionText(g, DisplayNames.Of((WeekDay)day), new(x, 2, (int)dayWidth, top - 4), Theme.Section, Theme.Gold, true);
-            g.DrawLine(hourLine, x, top, x, Height-bottom);
-            DrawDay(g, (WeekDay)day, x, dayWidth, top, slotHeight, sessionHeading, sessionBody);
-        }
-        g.DrawLine(hourLine, Width - 2, top, Width - 2, Height - bottom);
-        if (dragSession != null && dropTarget is { } target) DrawDropTarget(g, dragSession, target.Day, target.Start);
-    }
-
-    // Répartit les séances simultanées dans plusieurs colonnes à l’intérieur du même jour.
-    private void DrawDay(Graphics g, WeekDay day, int left, float width, int top, float slotHeight,
-        Font sessionHeading, Font sessionBody)
-    {
-        // The service orders sessions by start time. Each lane only needs its latest end.
-        List<TimeOnly> laneEnds = new();
-        List<(TrainingView Session, int Lane)> placements = new();
-        foreach (TrainingView session in sessions)
-        {
-            if (session.WeekDay != day) continue;
-            int lane = 0;
-            while (lane < laneEnds.Count && laneEnds[lane] > session.StartTime) lane++;
-            if (lane == laneEnds.Count) laneEnds.Add(session.EndTime);
-            else laneEnds[lane] = session.EndTime;
-            placements.Add((session,lane));
-        }
-        if (laneEnds.Count == 0) return;
-        float laneWidth = width / laneEnds.Count;
-        foreach (var placement in placements)
-        {
-            TrainingView session = placement.Session;
-            float start = SlotOf(session.StartTime);
-            Rectangle rect = new((int)(left + placement.Lane*laneWidth)+2, (int)(top+start*slotHeight)+1,
-                Math.Max(1,(int)laneWidth-4), Math.Max(2,(int)(2*(float)session.DurationHours*slotHeight)-2));
-            Color fill = session.IsCancelled ? Theme.Field : Theme.ClassColor(session.HeroClass);
-            Painter.RoundedRectangle(g, rect, fill, ControlPaint.Dark(fill), session.IsCancelled ? Theme.Muted : fill, 5, session.IsCancelled);
-            DrawSessionText(g, rect, session, sessionHeading, sessionBody);
-            cards.Add((rect,session));
-        }
-    }
-
-    // Ajoute les lignes de texte tant que la hauteur de la carte permet de les lire.
-    private static void DrawSessionText(Graphics g, Rectangle bounds, TrainingView session, Font sessionHeading, Font sessionBody)
-    {
-        const int padding = 4;
-        int lineHeight = Math.Max(sessionHeading.Height, sessionBody.Height);
-        int textWidth = bounds.Width - 2 * padding;
-        if (textWidth <= 0 || bounds.Height < lineHeight + padding) return;
-
-        Color color = session.IsCancelled ? Theme.Muted : Color.White;
-        var line = new Rectangle(bounds.X + padding, bounds.Y + padding, textWidth, lineHeight);
-        CaptionText(g, session.DisciplineName, line, sessionHeading, color);
-        if (line.Bottom + lineHeight > bounds.Bottom - padding) return;
-
-        line.Offset(0, lineHeight);
-        CaptionText(g, $"{session.StartTime:HH:mm}–{session.EndTime:HH:mm}", line, sessionBody, color);
-        if (line.Bottom + lineHeight > bounds.Bottom - padding) return;
-
-        line.Offset(0, lineHeight);
-        CaptionText(g, $"{session.VenueName} · {session.MentorName}", line, sessionBody, color);
-    }
-
-
-    protected override void OnMouseDown(MouseEventArgs e)
-    {
-        base.OnMouseDown(e);
-        if (e.Button != MouseButtons.Left || SlotHeight <= 0) return;
-        TrainingView? session = FindSession(e.Location);
-        if (session == null || session.IsCancelled) return;
-        dragSession = session;
-        dragOrigin = e.Location;
-        grabOffset = (e.Y - HeaderHeight) / SlotHeight - SlotOf(session.StartTime);
-        Focus();
-        Capture = true;
-    }
-
-    protected override void OnMouseUp(MouseEventArgs e)
-    {
-        base.OnMouseUp(e);
-        if (e.Button != MouseButtons.Left || dragSession == null) return;
-        TrainingView session = dragSession;
-        var target = dragging ? GetDropTarget(e.Location) : null;
-        ResetDrag();
-        if (target is { } destination && (session.WeekDay != destination.Day || session.StartTime != destination.Start))
-            SessionMoved?.Invoke(session.Id, destination.Day, destination.Start);
-    }
-
-    protected override void OnMouseCaptureChanged(EventArgs e)
-    {
-        base.OnMouseCaptureChanged(e);
-        if (!Capture) ResetDrag();
-    }
-
-    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
-    {
-        if (keyData != Keys.Escape || dragSession == null) return base.ProcessCmdKey(ref msg, keyData);
-        ResetDrag();
-        return true;
-    }
-
-    private void ResetDrag()
-    {
-        if (dragSession == null) return;
-        dragSession = null;
-        dragging = false;
-        dropTarget = null;
-        Capture = false;
-        Cursor = Cursors.Default;
-        Invalidate();
-    }
-
-    private TrainingView? FindSession(Point point)
-    {
-        foreach (var card in cards)
-            if (card.Bounds.Contains(point)) return card.Session;
-        return null;
-    }
-
-    private (WeekDay Day, TimeOnly Start)? GetDropTarget(Point point)
-    {
-        if (DayWidth <= 0 || SlotHeight <= 0 || point.X < TimeGutter || point.X >= Width - 2 ||
-            point.Y < HeaderHeight || point.Y >= Height - FooterHeight)
-            return null;
-
-        var day = (WeekDay)(int)((point.X - TimeGutter) / DayWidth);
-        float offset = (point.Y - HeaderHeight) / SlotHeight - grabOffset;
-        int slot = Math.Clamp((int)MathF.Round(offset), 0, SlotCount - 1);
-        return (day, Timetable.Opening.AddMinutes(slot * Timetable.StepMinutes));
-    }
-
-    private static float SlotOf(TimeOnly time) => (float)(time - Timetable.Opening).TotalMinutes / Timetable.StepMinutes;
-
-    private void DrawDropTarget(Graphics g, TrainingView session, WeekDay day, TimeOnly start)
-    {
-        int x = (int)(TimeGutter + (int)day * DayWidth) + 2;
-        int y = (int)(HeaderHeight + SlotOf(start) * SlotHeight) + 1;
-        int durationHeight = (int)(session.DurationHours * 60m / Timetable.StepMinutes * (decimal)SlotHeight);
-        int height = Math.Min(durationHeight, Height - FooterHeight - y);
-        if (height <= 0) return;
-
-        var preview = new Rectangle(x, y, Math.Max(1, (int)DayWidth - 4), height);
-        using var fill = new SolidBrush(Color.FromArgb(85, Theme.Gold));
-        using var border = new Pen(Theme.LightGold, 2);
-        g.FillRectangle(fill, preview);
-        g.DrawRectangle(border, preview);
-    }
-
-    protected override void OnMouseMove(MouseEventArgs e)
-    {
-        base.OnMouseMove(e);
-        if (dragSession != null)
-        {
-            Size threshold = SystemInformation.DragSize;
-            if (!dragging && Math.Abs(e.X - dragOrigin.X) < threshold.Width / 2 &&
-                Math.Abs(e.Y - dragOrigin.Y) < threshold.Height / 2)
-                return;
-            dragging = true;
-            hovered = null;
-            hint.SetToolTip(this, null);
-            dropTarget = GetDropTarget(e.Location);
-            Cursor = dropTarget.HasValue ? Cursors.SizeAll : Cursors.No;
-            Invalidate();
             return;
         }
 
-        TrainingView? hit = FindSession(e.Location);
-        Cursor = hit != null && !hit.IsCancelled ? Cursors.Hand : Cursors.Default;
-        if (ReferenceEquals(hit, hovered)) return;
-        hovered = hit;
-        string? text = null;
-        if (hit != null)
+        DrawTimeLines(g);
+        using var border = new Pen(Theme.Border);
+        using var heading = new Font(Font.FontFamily, 8.5f, FontStyle.Bold, GraphicsUnit.Point);
+        using var body = new Font(Font.FontFamily, 8f, FontStyle.Regular, GraphicsUnit.Point);
+
+        for (int day = 0; day < DayCount; day++)
         {
-            text = $"{hit.DisciplineName}\n{hit.WeekDay}  {hit.StartTime:HH:mm}–{hit.EndTime:HH:mm}\n{hit.MentorName} · {hit.VenueName}";
-            if (hit.IsCancelled) text += "\nCancelled: " + hit.CancellationReason;
+            int left = (int)(TimeGutter + day * DayWidth);
+            var title = new Rectangle(left, 2, (int)DayWidth, HeaderHeight - 4);
+            CaptionText(g, DisplayNames.Of((WeekDay)day), title, Theme.Section, Theme.Gold, true);
+            g.DrawLine(border, left, HeaderHeight, left, Height - FooterHeight);
+            DrawDay(g, (WeekDay)day, left, heading, body);
         }
-        hint.SetToolTip(this, text);
+        g.DrawLine(border, Width - 2, HeaderHeight, Width - 2, Height - FooterHeight);
+
+        // L'aperçu vient en dernier pour rester visible au-dessus des cartes.
+        if (_dragSession != null && _dropTarget != null)
+        {
+            DrawDropTarget(g, _dragSession, _dropTarget);
+        }
     }
 
-    protected override void Dispose(bool disposing)
+    private void DrawTimeLines(Graphics g)
     {
-        if (disposing) hint.Dispose();
-        base.Dispose(disposing);
+        using var hourLine = new Pen(Theme.Border);
+        using var halfLine = new Pen(Theme.Field);
+        for (int slot = 0; slot <= SlotCount; slot++)
+        {
+            float y = HeaderHeight + slot * SlotHeight;
+            TimeOnly time = Timetable.Opening.AddMinutes(slot * Timetable.StepMinutes);
+            if (time.Minute == 0)
+            {
+                g.DrawLine(hourLine, TimeGutter, y, Width - 2, y);
+                var label = new Rectangle(1, (int)y - 10, TimeGutter - 2, 20);
+                CaptionText(g, time.ToString("HH':'mm"), label, Font, Theme.Muted);
+            }
+            else
+            {
+                g.DrawLine(halfLine, TimeGutter, y, Width - 2, y);
+            }
+        }
+    }
+
+    private void DrawDay(Graphics g, WeekDay day, int left, Font heading, Font body)
+    {
+        // Premier passage. Placer chaque séance dans le premier couloir disponible.
+        var laneEnds = new List<TimeOnly>();
+        var dayCards = new List<Card>();
+        foreach (TrainingView session in _sessions)
+        {
+            if (session.WeekDay == day)
+            {
+                int lane = FindLane(session, laneEnds);
+                dayCards.Add(new Card(session, lane));
+            }
+        }
+        if (dayCards.Count == 0)
+        {
+            return;
+        }
+
+        // Second passage. On connaît maintenant le nombre de couloirs de ce jour.
+        float laneWidth = DayWidth / laneEnds.Count;
+        foreach (Card card in dayCards)
+        {
+            card.Bounds = CardBounds(card, left, laneWidth);
+            DrawCard(g, card, heading, body);
+            _cards.Add(card);
+        }
+    }
+
+    private static int FindLane(TrainingView session, List<TimeOnly> laneEnds)
+    {
+        // Le service trie les séances par heure de début. Il suffit donc de
+        // retenir la dernière heure de fin de chaque couloir.
+        for (int lane = 0; lane < laneEnds.Count; lane++)
+        {
+            if (laneEnds[lane] <= session.StartTime)
+            {
+                laneEnds[lane] = session.EndTime;
+                return lane;
+            }
+        }
+
+        // Tous les couloirs sont occupés. On en ouvre un à droite.
+        laneEnds.Add(session.EndTime);
+        return laneEnds.Count - 1;
+    }
+
+    private static float SlotOf(TimeOnly time)
+    {
+        // À 10 h 30, il s'est écoulé 150 minutes depuis 8 h, soit 5 demi-heures.
+        float minutes = (float)(time - Timetable.Opening).TotalMinutes;
+        return minutes / Timetable.StepMinutes;
+    }
+
+    private Rectangle CardBounds(Card card, int left, float laneWidth)
+    {
+        // x dépend du jour et du couloir. y dépend du nombre de demi-heures depuis l'ouverture.
+        int x = (int)(left + card.Lane * laneWidth);
+        int y = (int)(HeaderHeight + SlotOf(card.Session.StartTime) * SlotHeight);
+        float slots = (float)card.Session.DurationHours * 60 / Timetable.StepMinutes;
+        int height = (int)(slots * SlotHeight);
+
+        // Une petite marge sépare deux cartes voisines.
+        return new Rectangle(x + 2, y + 1, Math.Max(1, (int)laneWidth - 4), Math.Max(2, height - 2));
+    }
+
+    private static void DrawCard(Graphics g, Card card, Font heading, Font body)
+    {
+        TrainingView session = card.Session;
+        Rectangle bounds = card.Bounds;
+        Color fill = session.IsCancelled ? Theme.Field : Theme.ClassColor(session.HeroClass);
+        Color border = session.IsCancelled ? Theme.Muted : fill;
+        Painter.RoundedRectangle(g, bounds, fill, ControlPaint.Dark(fill), border, 5, session.IsCancelled);
+
+        // Une carte courte peut ne contenir que le titre. L'infobulle reste complète.
+        const int padding = 4;
+        int lineHeight = Math.Max(heading.Height, body.Height);
+        int textWidth = bounds.Width - 2 * padding;
+        if (textWidth <= 0 || bounds.Height < lineHeight + padding)
+        {
+            return;
+        }
+
+        Color color = session.IsCancelled ? Theme.Muted : Color.White;
+        var line = new Rectangle(bounds.X + padding, bounds.Y + padding, textWidth, lineHeight);
+        CaptionText(g, session.DisciplineName, line, heading, color);
+
+        line.Offset(0, lineHeight);
+        if (line.Bottom <= bounds.Bottom - padding)
+        {
+            CaptionText(g, $"{session.StartText}–{session.EndText}", line, body, color);
+        }
+
+        line.Offset(0, lineHeight);
+        if (line.Bottom <= bounds.Bottom - padding)
+        {
+            CaptionText(g, $"{session.VenueName} · {session.MentorName}", line, body, color);
+        }
     }
 }

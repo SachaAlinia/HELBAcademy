@@ -1,6 +1,5 @@
-// Presentation / TrainingsForm.Designer.cs
-// Construit les contrôles de TrainingsForm et relie leurs événements aux méthodes définies dans
-// TrainingsForm.cs.
+// Le concepteur de Visual Studio gère la mise en page et les événements.
+// Les méthodes appelées par ces événements se trouvent dans TrainingsForm.cs.
 
 #nullable disable
 
@@ -52,8 +51,7 @@ partial class TrainingsForm
         base.Dispose(disposing);
     }
 
-    // Appelée par le constructeur de la fenêtre, cette méthode instancie et configure ses
-    // contrôles.
+    // Le constructeur appelle cette méthode pour créer et configurer les contrôles.
     private void InitializeComponent()
     {
         components = new System.ComponentModel.Container();
@@ -121,6 +119,8 @@ partial class TrainingsForm
         chkCancelled.AutoSize = true;
         chkCancelled.TabIndex = 3;
         chkCancelled.CheckedChanged += FilterChanged;
+
+        // Les colonnes de la grille lisent les propriétés de TrainingView.
         grid.Name = "grid";
         grid.Location = new Point(16, 93);
         grid.Size = new Size(756, 460);
@@ -143,6 +143,8 @@ partial class TrainingsForm
         grpDetails.Size = new Size(376, 298);
         grpDetails.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         grpDetails.TabIndex = 5;
+
+        // Le motif et les trois boutons concernent la séance sélectionnée.
         grpCancellation.Name = "grpCancellation";
         grpCancellation.Text = "Cancellation";
         grpCancellation.Location = new Point(790, 408);
@@ -172,8 +174,7 @@ partial class TrainingsForm
         btnNew.Location = new Point(16, 254);
         btnNew.Size = new Size(168, 32);
         btnNew.TabIndex = 14;
-        // Le nom à droite de += désigne la méthode appelée dans le fichier de la fenêtre lors du
-        // clic.
+        // À droite de +=, on indique la méthode à appeler lors du clic.
         btnNew.Click += NewClicked;
         btnSave.Name = "btnSave";
         btnSave.Text = "Save";
@@ -223,6 +224,8 @@ partial class TrainingsForm
         lblcmbDiscipline.Location = new Point(16, 29);
         lblcmbDiscipline.Size = new Size(92, 20);
         lblcmbDiscipline.TabIndex = 0;
+
+        // Les changements de discipline et d'horaire mettent à jour les lieux proposés.
         cmbDiscipline.Name = "cmbDiscipline";
         cmbDiscipline.Location = new Point(110, 26);
         cmbDiscipline.Size = new Size(250, 30);
@@ -302,8 +305,7 @@ partial class TrainingsForm
         grpDetails.Controls.Add(cmbEnd);
         colDayText.Name = "colDayText";
         colDayText.HeaderText = "Day";
-        // DataPropertyName indique quelle propriété de l’objet lié doit être affichée dans la
-        // colonne.
+        // DataPropertyName relie la colonne à une propriété de l'objet affiché.
         colDayText.DataPropertyName = "DayText";
         colDayText.FillWeight = 65;
         colStartTime.Name = "colStartTime";
@@ -349,7 +351,7 @@ partial class TrainingsForm
         Name = "TrainingsForm";
         StartPosition = FormStartPosition.CenterParent;
         Text = "Training sessions — Hero Academy";
-        // WinForms appelle cette méthode au chargement initial de la fenêtre.
+        // WinForms appelle FormLoaded à la première ouverture de la fenêtre.
         Load += FormLoaded;
         ((System.ComponentModel.ISupportInitialize)grid).EndInit();
         grpDetails.ResumeLayout(false);

@@ -1,16 +1,13 @@
-// Presentation / MentorsForm.cs
-// Relie la grille des mentors à leur fiche de saisie, au médaillon de classe et à la jauge
-// d’endurance.
-
 using HeroAcademy.BusinessLogic;
 using HeroAcademy.Models;
 
 namespace HeroAcademy.Presentation;
 
+// F1. Le médaillon et la jauge suivent les valeurs en cours de saisie.
 public partial class MentorsForm : Form
 {
     private readonly Academy _academy;
-    private int _currentId;
+    private int _currentId; // 0 indique une nouvelle fiche.
     private bool _loading = true;
 
     public MentorsForm(Academy academy)
@@ -19,127 +16,143 @@ public partial class MentorsForm : Form
         InitializeComponent();
         grid.AutoGenerateColumns = false;
         Theme.Apply(this);
-        grid.BackgroundColor = Theme.Background;
-        grid.DefaultCellStyle.SelectionBackColor = Color.FromArgb(95, 73, 36);
-        grid.DefaultCellStyle.SelectionForeColor = Theme.LightGold;
+        Theme.StyleCatalogGrid(grid);
     }
 
     private void FormLoaded(object? sender, EventArgs e)
     {
-        // A partially loaded editor must not offer actions against incomplete lists.
-        if (!Messages.Run(InitializeData)) Close();
+        if (!Messages.Run(InitializeData))
+        {
+            Close();
+        }
     }
 
     // Remplit les listes nécessaires à la fiche avant le premier affichage des données.
     private void InitializeData()
     {
-        foreach (HeroClass heroClass in Enum.GetValues(typeof(HeroClass))) cmbClass.Items.Add(DisplayNames.Of(heroClass));
-        _loading = false;
+        UiBindings.FillClasses(cmbClass);
         Reload();
     }
 
     private void FilterChanged(object? sender, EventArgs e)
     {
-        if (!_loading) Messages.Run(Reload);
+        if (!_loading)
+        {
+            Messages.Run(Reload);
+        }
     }
 
-    // Recharge la grille selon les filtres actuels. L’identifiant sert à retrouver la sélection.
     private void Reload()
     {
-        int selectedId = _currentId;
+        // Changer la source déclenche SelectionChanged. On attend que la grille
+        // ait retrouvé la bonne ligne avant de remplir la fiche.
         _loading = true;
         try
         {
             grid.DataSource = _academy.Mentors.Search(txtSearch.Text);
-            UiBindings.SelectRow(grid, selectedId);
+            UiBindings.SelectRow(grid, _currentId);
         }
-        finally { _loading = false; }
-        if (grid.SelectedRows.Count > 0) DisplaySelection();
-        else ClearDetails();
+        finally
+        {
+            _loading = false;
+        }
+        DisplaySelection();
     }
 
     private void GridSelectionChanged(object? sender, EventArgs e)
     {
-        if (!_loading && grid.SelectedRows.Count > 0) Messages.Run(DisplaySelection);
+        if (!_loading && grid.SelectedRows.Count > 0)
+        {
+            Messages.Run(DisplaySelection);
+        }
     }
 
-    // Recopie la ligne sélectionnée dans les champs que l’utilisateur peut consulter ou
-    // modifier.
     private void DisplaySelection()
     {
-        var item = grid.SelectedRows[0].DataBoundItem as Mentor;
-        if (item == null) return;
+        // En l'absence de sélection, les valeurs par défaut du modèle préparent une création.
+        var mentor = UiBindings.SelectedRow(grid) as Mentor;
+        if (mentor == null)
+        {
+            mentor = new Mentor();
+        }
+
         _loading = true;
         try
         {
-            _currentId = item.Id;
-            txtName.Text = item.Name;
-            txtNickname.Text = item.Nickname;
-            cmbClass.SelectedIndex = (int)item.HeroClass;
-            numLevel.Value = item.Level;
-            numEndurance.Value = item.MaxEndurance;
+            _currentId = mentor.Id;
+            txtName.Text = mentor.Name;
+            txtNickname.Text = mentor.Nickname;
+            cmbClass.SelectedIndex = (int)mentor.HeroClass;
+            numLevel.Value = mentor.Level;
+            numEndurance.Value = mentor.MaxEndurance;
             UpdatePreview();
-            btnDelete.Enabled = true;
+            btnDelete.Enabled = _currentId != 0;
         }
-        finally { _loading = false; }
+        finally
+        {
+            _loading = false;
+        }
     }
 
+    // Désélectionner la ligne avant de vider la fiche évite de recharger l'ancienne sélection.
     private void NewClicked(object? sender, EventArgs e)
     {
-        if (Messages.Run(ClearDetails)) txtName.Focus();
-    }
-
-    // Prépare une fiche neuve. La valeur zéro de l’identifiant distingue la création de la
-    // modification.
-    private void ClearDetails()
-    {
-        _loading = true;
-        try
+        grid.ClearSelection();
+        if (Messages.Run(DisplaySelection))
         {
-            grid.ClearSelection();
-            _currentId = 0;
-            txtName.Clear(); txtNickname.Clear(); cmbClass.SelectedIndex = 0;
-            numLevel.Value = 1; numEndurance.Value = 10;
-            UpdatePreview();
-            btnDelete.Enabled = false;
+            txtName.Focus();
         }
-        finally { _loading = false; }
     }
 
-    private void SaveClicked(object? sender, EventArgs e) { Messages.Run(SaveCurrent); }
+    private void SaveClicked(object? sender, EventArgs e)
+    {
+        Messages.Run(SaveCurrent);
+    }
 
-    // Construit l’objet à partir de la fiche, puis choisit l’ajout ou la modification selon son
-    // identifiant.
     private void SaveCurrent()
     {
-        var item = new Mentor
+        // Construire un nouvel objet laisse la ligne d'origine intacte si le service refuse.
+        var mentor = new Mentor
         {
             Id = _currentId,
-            Name = txtName.Text, Nickname = txtNickname.Text,
-            HeroClass = (HeroClass)cmbClass.SelectedIndex, Level = (int)numLevel.Value,
+            Name = txtName.Text,
+            Nickname = txtNickname.Text,
+            HeroClass = (HeroClass)cmbClass.SelectedIndex,
+            Level = (int)numLevel.Value,
             MaxEndurance = numEndurance.Value
         };
-        if (_currentId == 0) _academy.Mentors.Add(item);
-        else _academy.Mentors.Update(item);
-        _currentId = item.Id;
+
+        if (_currentId == 0)
+        {
+            _academy.Mentors.Add(mentor);
+        }
+        else
+        {
+            _academy.Mentors.Update(mentor);
+        }
+
+        // Après un changement de nom ou de catégorie, un filtre pourrait masquer la fiche.
+        _currentId = mentor.Id;
         Sounds.Success();
-        // Keep the saved record visible after changing its name or filter category.
         _loading = true;
         txtSearch.Clear();
-        _loading = false;
         Reload();
     }
 
     private void DeleteClicked(object? sender, EventArgs e)
     {
-        if (grid.SelectedRows.Count > 0 && grid.SelectedRows[0].DataBoundItem is Mentor item &&
-            item.Id == _currentId && Messages.ConfirmDelete(item.Name))
+        var mentor = UiBindings.SelectedRow(grid) as Mentor;
+        if (mentor == null || mentor.Id != _currentId)
+        {
+            return;
+        }
+        if (Messages.ConfirmDelete(mentor.Name))
         {
             Messages.Run(DeleteCurrent);
         }
     }
 
-    // Transmet l’identifiant au service pour supprimer l’élément, puis actualise la liste.
+    // La suppression reste soumise au contrôle du service, même après confirmation.
     private void DeleteCurrent()
     {
         _academy.Mentors.Delete(_currentId);
@@ -147,28 +160,33 @@ public partial class MentorsForm : Form
         Reload();
     }
 
-    private void GridCellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
+    private void PreviewChanged(object? sender, EventArgs e)
     {
-        if (e.RowIndex < 0 || grid.Columns[e.ColumnIndex].DataPropertyName != "ClassText") return;
-        var item = grid.Rows[e.RowIndex].DataBoundItem as Mentor;
-        if (item != null)
+        if (!_loading)
         {
-            e.CellStyle.ForeColor = ControlPaint.Light(Theme.ClassColor(item.HeroClass), 0.3f);
+            Messages.Run(UpdatePreview);
         }
     }
 
-    private void PreviewChanged(object? sender, EventArgs e)
-    {
-        if (!_loading) Messages.Run(UpdatePreview);
-    }
-
-    // Utilise les valeurs courantes de la fiche pour redessiner le médaillon et actualiser la
-    // jauge.
     private void UpdatePreview()
     {
         emblem.HeroClass = (HeroClass)Math.Max(0, cmbClass.SelectedIndex);
         emblem.Level = (int)numLevel.Value;
-        gauge.Value = _currentId == 0 ? 0 : _academy.Mentors.PlannedHours(_currentId);
         gauge.Maximum = numEndurance.Value;
+        gauge.Value = _currentId == 0 ? 0 : _academy.Mentors.PlannedHours(_currentId);
+    }
+
+    private void GridCellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
+    {
+        if (e.RowIndex < 0 || e.ColumnIndex != colClassText.Index)
+        {
+            return;
+        }
+
+        var mentor = grid.Rows[e.RowIndex].DataBoundItem as Mentor;
+        if (mentor != null)
+        {
+            e.CellStyle.ForeColor = ControlPaint.Light(Theme.ClassColor(mentor.HeroClass), 0.3f);
+        }
     }
 }

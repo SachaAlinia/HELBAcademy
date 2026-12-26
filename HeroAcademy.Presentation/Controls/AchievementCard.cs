@@ -1,33 +1,72 @@
-// Presentation / AchievementCard.cs
-// Affiche le titre, la description et l’état obtenu ou verrouillé d’un haut fait.
-
 using System.ComponentModel;
 
 namespace HeroAcademy.Presentation.Controls;
 
+// Le service décide si l'objectif est atteint. La carte ne fait que le représenter.
 public sealed class AchievementCard : PaintedControl
 {
-    private static readonly Font TitleFont = new(Theme.Body, FontStyle.Bold);
-    private string title = "", description = "";
-    private bool unlocked;
-    [DefaultValue("")] public string Title { get => title; set { title = value; Invalidate(); } }
-    [DefaultValue("")] public string Description { get => description; set { description = value; Invalidate(); } }
-    [DefaultValue(false)] public bool Unlocked { get => unlocked; set { unlocked = value; Invalidate(); } }
+    private static readonly Font TitleFont = new Font(Theme.Body, FontStyle.Bold);
+    private string _title = "";
+    private string _description = "";
+    private bool _unlocked;
+
+    [DefaultValue("")]
+    public string Title
+    {
+        get { return _title; }
+        set
+        {
+            _title = value;
+            Invalidate();
+        }
+    }
+
+    [DefaultValue("")]
+    public string Description
+    {
+        get { return _description; }
+        set
+        {
+            _description = value;
+            Invalidate();
+        }
+    }
+
+    [DefaultValue(false)]
+    public bool Unlocked
+    {
+        get { return _unlocked; }
+        set
+        {
+            _unlocked = value;
+            Invalidate();
+        }
+    }
+
     protected override void Draw(Graphics g)
     {
-        // L’état du haut fait commande la couleur et le remplissage de l’étoile.
-        Color ink = unlocked ? Theme.LightGold : Theme.Muted;
-        Painter.RoundedRectangle(g, BoundsInside, unlocked ? Color.FromArgb(75,59,45) : Theme.Field, Theme.Panel, unlocked ? Theme.Gold : Theme.Border);
+        Color ink = Unlocked ? Theme.LightGold : Theme.Muted;
+        Color fill = Unlocked ? Color.FromArgb(75, 59, 45) : Theme.Field;
+        Color border = Unlocked ? Theme.Gold : Theme.Border;
+        Painter.RoundedRectangle(g, BoundsInside, fill, Theme.Panel, border);
+
+        // Réserver la colonne de gauche à l'étoile puis utiliser le reste pour les deux textes.
         int iconWidth = Theme.Symbol.Height + 4;
-        CaptionText(g, unlocked ? "★" : "☆", new(4, 0, iconWidth, Height), Theme.Symbol, ink, true);
+        var iconArea = new Rectangle(4, 0, iconWidth, Height);
+        CaptionText(g, Unlocked ? "★" : "☆", iconArea, Theme.Symbol, ink, true);
+
         int textLeft = iconWidth + 8;
         int textWidth = Width - textLeft - 8;
         int titleHeight = TitleFont.Height + 6;
-        CaptionText(g, title, new(textLeft, 6, textWidth, titleHeight), TitleFont, ink);
-        if (textWidth > 0 && Height > titleHeight + 12)
+        var titleArea = new Rectangle(textLeft, 6, textWidth, titleHeight);
+        CaptionText(g, Title, titleArea, TitleFont, ink);
+
+        int remaining = Height - titleHeight - 12;
+        if (textWidth > 0 && remaining > 0)
         {
-            TextRenderer.DrawText(g, description, Font, new Rectangle(textLeft, titleHeight + 6, textWidth, Height - titleHeight - 12),
-                Theme.Text, TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+            var descriptionArea = new Rectangle(textLeft, titleHeight + 6, textWidth, remaining);
+            TextRenderer.DrawText(g, Description, Font, descriptionArea, Theme.Text,
+                TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
         }
     }
 }

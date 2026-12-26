@@ -1,16 +1,12 @@
-// Presentation / MainForm.cs
-// Présente le menu de l’académie et transmet l’instance partagée d’Academy aux fenêtres ouvertes
-// depuis ses tuiles.
-
 using HeroAcademy.BusinessLogic;
 
 namespace HeroAcademy.Presentation;
 
+// Le menu transmet l'unique instance d'Academy aux fenêtres ouvertes depuis ses tuiles.
 public partial class MainForm : Form
 {
     private readonly Academy _academy;
-    private decimal _lastPrestige;
-    private bool _prestigeLoaded;
+    private decimal? _lastPrestige;
 
     public MainForm(Academy academy)
     {
@@ -19,53 +15,87 @@ public partial class MainForm : Form
         Theme.Apply(this);
     }
 
-    private void FormLoaded(object? sender, EventArgs e) { Messages.Run(InitializeMenu); }
+    private void FormLoaded(object? sender, EventArgs e)
+    {
+        if (Messages.Run(RefreshPrestige))
+        {
+            Sounds.StartMusic();
+        }
+    }
 
-    // Au chargement du menu, affiche le prestige actuel puis démarre la musique.
-    private void InitializeMenu() { RefreshPrestige(); Sounds.StartMusic(); }
-    private void FormClosedHandler(object? sender, FormClosedEventArgs e) { Sounds.Close(); }
-
-    // Compare le prestige courant à la valeur mémorisée pour savoir s’il faut jouer la fanfare.
     private void RefreshPrestige()
     {
         decimal prestige = _academy.Dashboard.Prestige();
         lblSectionPrestige.Text = prestige.ToString("0.#") + " prestige";
-        if (_prestigeLoaded && prestige > _lastPrestige) Sounds.Fanfare();
+
+        // Au premier affichage, il n'y a pas de score précédent à comparer.
+        if (_lastPrestige.HasValue && prestige > _lastPrestige.Value)
+        {
+            Sounds.Fanfare();
+        }
         _lastPrestige = prestige;
-        _prestigeLoaded = true;
     }
 
-    // Affiche une fenêtre modale. Le rafraîchissement du prestige se fait à son retour.
     private void OpenWindow(Form window)
     {
-        using (window) window.ShowDialog(this);
-        RefreshPrestige();
+        try
+        {
+            // ShowDialog attend la fermeture. Le menu retrouve alors le prestige à jour.
+            using (window)
+            {
+                window.ShowDialog(this);
+            }
+            RefreshPrestige();
+        }
+        catch (Exception exception)
+        {
+            Messages.Show(exception);
+        }
     }
 
-    private void MentorsClicked(object? sender, EventArgs e) { Messages.Run(OpenMentors); }
-    private void DisciplinesClicked(object? sender, EventArgs e) { Messages.Run(OpenDisciplines); }
-    private void VenuesClicked(object? sender, EventArgs e) { Messages.Run(OpenVenues); }
-    private void TrainingsClicked(object? sender, EventArgs e) { Messages.Run(OpenTrainings); }
-    private void CalendarClicked(object? sender, EventArgs e) { Messages.Run(OpenCalendar); }
-    private void GuildClicked(object? sender, EventArgs e) { Messages.Run(OpenGuild); }
-    private void RoadmapsClicked(object? sender, EventArgs e) { Messages.Run(ExportRoadmaps); }
-    private void PreviewRoadmapsClicked(object? sender, EventArgs e) { Messages.Run(OpenRoadmaps); }
-    private void OpenMentors() { OpenWindow(new MentorsForm(_academy)); }
-    private void OpenDisciplines() { OpenWindow(new DisciplinesForm(_academy)); }
-    private void OpenVenues() { OpenWindow(new VenuesForm(_academy)); }
-    private void OpenTrainings() { OpenWindow(new TrainingsForm(_academy)); }
-    private void OpenCalendar() { OpenWindow(new CalendarForm(_academy)); }
-    private void OpenGuild() { OpenWindow(new DashboardForm(_academy)); }
-    private void OpenRoadmaps() { OpenWindow(new RoadmapsForm(_academy)); }
+    private void MentorsClicked(object? sender, EventArgs e)
+    {
+        OpenWindow(new MentorsForm(_academy));
+    }
+
+    private void DisciplinesClicked(object? sender, EventArgs e)
+    {
+        OpenWindow(new DisciplinesForm(_academy));
+    }
+
+    private void VenuesClicked(object? sender, EventArgs e)
+    {
+        OpenWindow(new VenuesForm(_academy));
+    }
+
+    private void TrainingsClicked(object? sender, EventArgs e)
+    {
+        OpenWindow(new TrainingsForm(_academy));
+    }
+
+    private void CalendarClicked(object? sender, EventArgs e)
+    {
+        OpenWindow(new CalendarForm(_academy));
+    }
+
+    private void GuildClicked(object? sender, EventArgs e)
+    {
+        OpenWindow(new DashboardForm(_academy));
+    }
 
     private void ImportClicked(object? sender, EventArgs e)
     {
-        Messages.Run(OpenImport);
+        OpenWindow(new ImportForm(_academy));
     }
 
-    private void OpenImport()
+    private void PreviewRoadmapsClicked(object? sender, EventArgs e)
     {
-        OpenWindow(new ImportForm(_academy));
+        OpenWindow(new RoadmapsForm(_academy));
+    }
+
+    private void RoadmapsClicked(object? sender, EventArgs e)
+    {
+        Messages.Run(ExportRoadmaps);
     }
 
     private void ExportRoadmaps()
@@ -77,5 +107,10 @@ public partial class MainForm : Form
     {
         Sounds.Toggle();
         btnSound.Text = Sounds.IsOn ? "♪ Sound on" : "♪ Sound off";
+    }
+
+    private void FormClosedHandler(object? sender, FormClosedEventArgs e)
+    {
+        Sounds.Close();
     }
 }

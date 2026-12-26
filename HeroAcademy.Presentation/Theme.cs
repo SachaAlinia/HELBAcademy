@@ -1,12 +1,9 @@
-// Presentation / Theme.cs
-// Définit les couleurs et les polices communes, puis applique la présentation aux contrôles de
-// la fenêtre.
-
 using HeroAcademy.Models;
 using HeroAcademy.Presentation.Controls;
 
 namespace HeroAcademy.Presentation;
 
+// Toutes les fenêtres partagent la palette et les polices de l'énoncé.
 public static class Theme
 {
     public static readonly Color Background = Color.FromArgb(24, 22, 33);
@@ -22,73 +19,112 @@ public static class Theme
     internal static readonly Font Section = new("Palatino Linotype", 13, FontStyle.Bold);
     internal static readonly Font Symbol = new("Segoe UI Symbol", 19);
 
-    public static Color ClassColor(HeroClass heroClass) => heroClass switch
+    public static Color ClassColor(HeroClass heroClass)
     {
-        HeroClass.Warrior => Color.FromArgb(178, 58, 50),
-        HeroClass.Mage => Color.FromArgb(112, 78, 190),
-        HeroClass.Ranger => Color.FromArgb(46, 140, 88),
-        _ => Color.FromArgb(44, 128, 186)
-    };
+        switch (heroClass)
+        {
+            case HeroClass.Warrior: return Color.FromArgb(178, 58, 50);
+            case HeroClass.Mage: return Color.FromArgb(112, 78, 190);
+            case HeroClass.Ranger: return Color.FromArgb(46, 140, 88);
+            default: return Color.FromArgb(44, 128, 186); // Clerc
+        }
+    }
 
     public static void Apply(Control control)
     {
         control.Font = Body;
         control.ForeColor = Text;
         control.BackColor = control.Parent?.BackColor ?? Background;
-        // Le type du contrôle détermine les couleurs, la police ou la bordure à lui appliquer.
-        switch (control)
+
+        if (control is Button button)
         {
-            case Button button:
-                button.FlatStyle = FlatStyle.Flat;
-                button.FlatAppearance.BorderColor = Gold;
-                button.BackColor = Panel;
-                button.ForeColor = LightGold;
-                button.MouseDown -= PlayClick;
-                button.MouseDown += PlayClick;
-                break;
-            case Tile tile:
-                tile.MouseDown -= PlayClick;
-                tile.MouseDown += PlayClick;
-                break;
-            case ComboBox comboBox:
-                comboBox.FlatStyle = FlatStyle.Flat;
-                comboBox.BackColor = Field;
-                break;
-            case TextBoxBase or NumericUpDown:
-                control.BackColor = Field;
-                break;
-            case GroupBox:
-                control.BackColor = Panel;
-                control.ForeColor = Gold;
-                break;
-            case Label when control.Name.StartsWith("lblTitre"):
-                control.Font = Heading;
-                control.ForeColor = Gold;
-                break;
-            case Label when control.Name.StartsWith("lblSection"):
-                control.Font = Section;
-                control.ForeColor = Gold;
-                break;
-            case Label when control.Name.StartsWith("lblSous"):
-                control.ForeColor = Muted;
-                break;
-            case DataGridView grid:
-                grid.EnableHeadersVisualStyles = false;
-                grid.BackgroundColor = Panel;
-                grid.GridColor = Border;
-                grid.ColumnHeadersDefaultCellStyle.BackColor = Field;
-                grid.ColumnHeadersDefaultCellStyle.ForeColor = LightGold;
-                grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = Field;
-                grid.ColumnHeadersDefaultCellStyle.SelectionForeColor = LightGold;
-                grid.DefaultCellStyle.BackColor = Panel;
-                grid.DefaultCellStyle.ForeColor = Text;
-                grid.DefaultCellStyle.SelectionBackColor = Border;
-                grid.DefaultCellStyle.SelectionForeColor = Color.White;
-                grid.AlternatingRowsDefaultCellStyle.BackColor = Background;
-                break;
+            button.FlatStyle = FlatStyle.Flat;
+            button.FlatAppearance.BorderColor = Gold;
+            button.BackColor = Panel;
+            button.ForeColor = LightGold;
         }
-        foreach (Control child in control.Controls) Apply(child);
+        else if (control is ComboBox comboBox)
+        {
+            comboBox.FlatStyle = FlatStyle.Flat;
+            comboBox.BackColor = Field;
+        }
+        else if (control is TextBoxBase || control is NumericUpDown)
+        {
+            control.BackColor = Field;
+        }
+        else if (control is GroupBox)
+        {
+            control.BackColor = Panel;
+            control.ForeColor = Gold;
+        }
+        else if (control is Label label)
+        {
+            StyleLabel(label);
+        }
+        else if (control is DataGridView grid)
+        {
+            StyleGrid(grid);
+        }
+
+        if (control is Button || control is Tile)
+        {
+            // Si le thème est appliqué deux fois, le clic doit rester audible une seule fois.
+            control.MouseDown -= PlayClick;
+            control.MouseDown += PlayClick;
+        }
+
+        // Récursion. Chaque conteneur applique à son tour le thème à ses enfants.
+        foreach (Control child in control.Controls)
+        {
+            Apply(child);
+        }
     }
 
-    private static void PlayClick(object? sender, EventArgs e) => Sounds.Click();
+    private static void StyleLabel(Label label)
+    {
+        // Les préfixes des noms viennent du concepteur WinForms (section 10 de l'énoncé).
+        if (label.Name.StartsWith("lblTitre"))
+        {
+            label.Font = Heading;
+            label.ForeColor = Gold;
+        }
+        else if (label.Name.StartsWith("lblSection"))
+        {
+            label.Font = Section;
+            label.ForeColor = Gold;
+        }
+        else if (label.Name.StartsWith("lblSous"))
+        {
+            label.ForeColor = Muted;
+        }
+    }
+
+    private static void StyleGrid(DataGridView grid)
+    {
+        // Désactiver le style Windows permet de choisir la couleur des en-têtes.
+        grid.EnableHeadersVisualStyles = false;
+        grid.BackgroundColor = Panel;
+        grid.GridColor = Border;
+        grid.ColumnHeadersDefaultCellStyle.BackColor = Field;
+        grid.ColumnHeadersDefaultCellStyle.ForeColor = LightGold;
+        grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = Field;
+        grid.ColumnHeadersDefaultCellStyle.SelectionForeColor = LightGold;
+        grid.DefaultCellStyle.BackColor = Panel;
+        grid.DefaultCellStyle.ForeColor = Text;
+        grid.DefaultCellStyle.SelectionBackColor = Border;
+        grid.DefaultCellStyle.SelectionForeColor = Color.White;
+        grid.AlternatingRowsDefaultCellStyle.BackColor = Background;
+    }
+
+    internal static void StyleCatalogGrid(DataGridView grid)
+    {
+        grid.BackgroundColor = Background;
+        grid.DefaultCellStyle.SelectionBackColor = Color.FromArgb(95, 73, 36);
+        grid.DefaultCellStyle.SelectionForeColor = LightGold;
+    }
+
+    private static void PlayClick(object? sender, EventArgs e)
+    {
+        Sounds.Click();
+    }
 }

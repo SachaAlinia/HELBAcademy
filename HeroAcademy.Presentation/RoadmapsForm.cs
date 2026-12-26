@@ -1,11 +1,9 @@
-// Presentation / RoadmapsForm.cs
-// Affiche le planning d’un mentor avant l’export des feuilles de route.
-
 using HeroAcademy.BusinessLogic;
 using HeroAcademy.Models;
 
 namespace HeroAcademy.Presentation;
 
+// L'aperçu concerne un mentor. Le bouton d'export génère le fichier de chacun.
 public partial class RoadmapsForm : Form
 {
     private readonly Academy _academy;
@@ -23,7 +21,6 @@ public partial class RoadmapsForm : Form
         Messages.Run(LoadMentors);
     }
 
-    // Prépare le choix du mentor dont les séances seront affichées dans la feuille de route.
     private void LoadMentors()
     {
         List<Mentor> mentors = _academy.Mentors.GetAll();
@@ -44,21 +41,31 @@ public partial class RoadmapsForm : Form
         Messages.Run(RefreshPreview);
     }
 
-    // Recharge l’aperçu en fonction du mentor sélectionné dans la liste.
     private void RefreshPreview()
     {
         gridRoadmap.DataSource = null;
         lblSousStatus.Text = string.Empty;
-        if (cmbMentor.SelectedItem is not Mentor mentor) return;
+        var mentor = cmbMentor.SelectedItem as Mentor;
+        if (mentor == null)
+        {
+            return;
+        }
 
+        // Le même filtre que dans la fiche d'entraînement masque les séances annulées.
         List<TrainingView> sessions = _academy.Trainings.GetViews(mentor.Id);
         gridRoadmap.DataSource = sessions;
-        lblSousStatus.Text = sessions.Count switch
+        if (sessions.Count == 0)
         {
-            0 => "No planned sessions for this mentor.",
-            1 => "1 planned session",
-            _ => $"{sessions.Count} planned sessions"
-        };
+            lblSousStatus.Text = "No planned sessions for this mentor.";
+        }
+        else if (sessions.Count == 1)
+        {
+            lblSousStatus.Text = "1 planned session";
+        }
+        else
+        {
+            lblSousStatus.Text = $"{sessions.Count} planned sessions";
+        }
     }
 
     private void ExportClicked(object? sender, EventArgs e)

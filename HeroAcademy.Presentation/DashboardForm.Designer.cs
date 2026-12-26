@@ -1,6 +1,5 @@
-// Presentation / DashboardForm.Designer.cs
-// Construit les contrôles de DashboardForm et relie leurs événements aux méthodes définies dans
-// DashboardForm.cs.
+// Le concepteur de Visual Studio gère la mise en page et les événements.
+// Les méthodes appelées par ces événements se trouvent dans DashboardForm.cs.
 
 namespace HeroAcademy.Presentation;
 
@@ -21,8 +20,7 @@ partial class DashboardForm
     private Label lblSectionDisciplines = null!;
     private Panel disciplineRows = null!;
 
-    // Appelée par le constructeur de la fenêtre, cette méthode instancie et configure ses
-    // contrôles.
+    // Le constructeur appelle cette méthode pour créer et configurer les contrôles.
     private void InitializeComponent()
     {
         dashboard = new Panel();
@@ -75,6 +73,8 @@ partial class DashboardForm
         lblSectionAchievements.Size = new Size(1000, 30);
         lblSectionAchievements.Dock = DockStyle.Top;
         lblSectionAchievements.TabIndex = 0;
+
+        // DashboardForm ajoute une carte par objectif dans cette grille.
         achievementRows.Name = "achievementRows";
         achievementRows.AutoSize = true;
         achievementRows.AutoSizeMode = AutoSizeMode.GrowAndShrink;
@@ -144,6 +144,8 @@ partial class DashboardForm
         gaugeLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         gaugeLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         gaugeLayout.TabIndex = 2;
+
+        // Le défilement garde les jauges accessibles dans une petite fenêtre.
         dashboard.Name = "dashboard";
         dashboard.AccessibleName = "Guild statistics";
         dashboard.AutoScroll = true;
@@ -162,7 +164,7 @@ partial class DashboardForm
         Padding = new Padding(20);
         StartPosition = FormStartPosition.CenterParent;
         Text = "Guild board";
-        // WinForms appelle cette méthode au chargement initial de la fenêtre.
+        // WinForms appelle OpenDashboard à la première ouverture de la fenêtre.
         Load += OpenDashboard;
         gaugeLayout.ResumeLayout(false);
         gaugeLayout.PerformLayout();

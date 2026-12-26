@@ -1,6 +1,5 @@
-// Presentation / VenuesForm.Designer.cs
-// Construit les contrôles de VenuesForm et relie leurs événements aux méthodes définies dans
-// VenuesForm.cs.
+// Le concepteur de Visual Studio gère la mise en page et les événements.
+// Les méthodes appelées par ces événements se trouvent dans VenuesForm.cs.
 
 #nullable disable
 
@@ -36,8 +35,7 @@ partial class VenuesForm
         base.Dispose(disposing);
     }
 
-    // Appelée par le constructeur de la fenêtre, cette méthode instancie et configure ses
-    // contrôles.
+    // Le constructeur appelle cette méthode pour créer et configurer les contrôles.
     private void InitializeComponent()
     {
         components = new System.ComponentModel.Container();
@@ -83,6 +81,8 @@ partial class VenuesForm
         txtSearch.Location = new Point(335, 54);
         txtSearch.Size = new Size(210, 27);
         txtSearch.TextChanged += FilterChanged;
+
+        // Les filtres réduisent la liste des lieux affichés.
         grid.Name = "grid";
         grid.TabIndex = 5;
         grid.Location = new Point(16, 91);
@@ -101,6 +101,8 @@ partial class VenuesForm
         grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
         grid.RowTemplate.Height = 30;
         grid.SelectionChanged += GridSelectionChanged;
+
+        // La fiche donne le type, la capacité et l'occupation du lieu.
         grpDetails.Name = "grpDetails";
         grpDetails.TabIndex = 6;
         grpDetails.Text = "Venue details";
@@ -119,8 +121,7 @@ partial class VenuesForm
         btnNew.Text = "New";
         btnNew.Location = new Point(15, 190);
         btnNew.Size = new Size(94, 32);
-        // Le nom à droite de += désigne la méthode appelée dans le fichier de la fenêtre lors du
-        // clic.
+        // À droite de +=, on indique la méthode à appeler lors du clic.
         btnNew.Click += NewClicked;
         btnSave.Name = "btnSave";
         btnSave.TabIndex = 7;
@@ -180,10 +181,11 @@ partial class VenuesForm
         numCapacity.Value = new decimal(new int[] { 1, 0, 0, 0 });
         grpDetails.Controls.Add(lblnumCapacity);
         grpDetails.Controls.Add(numCapacity);
+
+        // La colonne du type utilise le libellé calculé TypeText.
         colName.Name = "colName";
         colName.HeaderText = "Name";
-        // DataPropertyName indique quelle propriété de l’objet lié doit être affichée dans la
-        // colonne.
+        // DataPropertyName relie la colonne à une propriété de l'objet affiché.
         colName.DataPropertyName = "Name";
         colName.FillWeight = 156;
         colTypeText.Name = "colTypeText";
@@ -227,7 +229,7 @@ partial class VenuesForm
         Name = "VenuesForm";
         StartPosition = FormStartPosition.CenterParent;
         Text = "Venues — Hero Academy";
-        // WinForms appelle cette méthode au chargement initial de la fenêtre.
+        // WinForms appelle FormLoaded à la première ouverture de la fenêtre.
         Load += FormLoaded;
         ((System.ComponentModel.ISupportInitialize)grid).EndInit();
         ((System.ComponentModel.ISupportInitialize)numCapacity).EndInit();

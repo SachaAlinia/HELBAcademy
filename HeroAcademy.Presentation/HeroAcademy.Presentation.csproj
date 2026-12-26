@@ -8,14 +8,21 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Visual Studio regroupe chaque fenêtre et le code de son concepteur. -->
     <Compile Update="*Form.cs" SubType="Form" />
     <Compile Update="*Form.Designer.cs">
       <DependentUpon>$([System.IO.Path]::GetFileNameWithoutExtension('%(Filename)')).cs</DependentUpon>
+    </Compile>
+    <Compile Update="Controls/WeekCalendar.Mouse.cs">
+      <DependentUpon>WeekCalendar.cs</DependentUpon>
     </Compile>
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../HeroAcademy.Models/HeroAcademy.Models.csproj" />
     <ProjectReference Include="../HeroAcademy.BusinessLogic/HeroAcademy.BusinessLogic.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- L'application utilise les copies placées à côté du programme. -->
     <None Update="Data/*.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Sounds/*.wav" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

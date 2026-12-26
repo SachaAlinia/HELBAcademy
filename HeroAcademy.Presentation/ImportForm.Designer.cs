@@ -1,5 +1,7 @@
 namespace HeroAcademy.Presentation;
 
+// Le concepteur de Visual Studio gère la mise en page et les événements.
+// Les méthodes appelées par ces événements se trouvent dans ImportForm.cs.
 partial class ImportForm
 {
     private Label lblTitreImport;
@@ -29,6 +31,8 @@ partial class ImportForm
         lblSectionReport.Location = new Point(25, 136);
         lblSectionReport.Size = new Size(640, 32);
         lblSectionReport.Text = "CSV template";
+
+        // Cette zone montre d'abord l'exemple CSV puis le rapport des lignes refusées.
         report.Name = "report";
         report.Location = new Point(28, 174);
         report.Size = new Size(644, 196);

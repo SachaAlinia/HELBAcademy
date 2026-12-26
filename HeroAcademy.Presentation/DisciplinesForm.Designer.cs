@@ -1,6 +1,5 @@
-// Presentation / DisciplinesForm.Designer.cs
-// Construit les contrôles de DisciplinesForm et relie leurs événements aux méthodes définies
-// dans DisciplinesForm.cs.
+// Le concepteur de Visual Studio gère la mise en page et les événements.
+// Les méthodes appelées par ces événements se trouvent dans DisciplinesForm.cs.
 
 #nullable disable
 
@@ -42,8 +41,7 @@ partial class DisciplinesForm
         base.Dispose(disposing);
     }
 
-    // Appelée par le constructeur de la fenêtre, cette méthode instancie et configure ses
-    // contrôles.
+    // Le constructeur appelle cette méthode pour créer et configurer les contrôles.
     private void InitializeComponent()
     {
         components = new System.ComponentModel.Container();
@@ -96,6 +94,8 @@ partial class DisciplinesForm
         txtSearch.Location = new Point(402, 54);
         txtSearch.Size = new Size(237, 27);
         txtSearch.TextChanged += FilterChanged;
+
+        // La sélection d'une discipline remplit la fiche.
         grid.Name = "grid";
         grid.TabIndex = 5;
         grid.Location = new Point(16, 91);
@@ -115,6 +115,8 @@ partial class DisciplinesForm
         grid.RowTemplate.Height = 30;
         grid.SelectionChanged += GridSelectionChanged;
         grid.CellFormatting += GridCellFormatting;
+
+        // La fiche contient les valeurs à enregistrer et la jauge des heures planifiées.
         grpDetails.Name = "grpDetails";
         grpDetails.TabIndex = 6;
         grpDetails.Text = "Discipline details";
@@ -132,8 +134,7 @@ partial class DisciplinesForm
         btnNew.Text = "New";
         btnNew.Location = new Point(15, 252);
         btnNew.Size = new Size(101, 32);
-        // Le nom à droite de += désigne la méthode appelée dans le fichier de la fenêtre lors du
-        // clic.
+        // À droite de +=, on indique la méthode à appeler lors du clic.
         btnNew.Click += NewClicked;
         btnSave.Name = "btnSave";
         btnSave.TabIndex = 11;
@@ -224,10 +225,11 @@ partial class DisciplinesForm
         numHours.ValueChanged += WeeklyHoursChanged;
         grpDetails.Controls.Add(lblnumHours);
         grpDetails.Controls.Add(numHours);
+
+        // Les colonnes reprennent les propriétés de Discipline, y compris les libellés calculés.
         colName.Name = "colName";
         colName.HeaderText = "Name";
-        // DataPropertyName indique quelle propriété de l’objet lié doit être affichée dans la
-        // colonne.
+        // DataPropertyName relie la colonne à une propriété de l'objet affiché.
         colName.DataPropertyName = "Name";
         colName.FillWeight = 175;
         colClassText.Name = "colClassText";
@@ -281,7 +283,7 @@ partial class DisciplinesForm
         Name = "DisciplinesForm";
         StartPosition = FormStartPosition.CenterParent;
         Text = "Disciplines — Hero Academy";
-        // WinForms appelle cette méthode au chargement initial de la fenêtre.
+        // WinForms appelle FormLoaded à la première ouverture de la fenêtre.
         Load += FormLoaded;
         ((System.ComponentModel.ISupportInitialize)grid).EndInit();
         ((System.ComponentModel.ISupportInitialize)numApprentices).EndInit();

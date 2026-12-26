@@ -1,13 +1,11 @@
-// Presentation / Messages.cs
-// Centralise les boîtes de dialogue et le traitement des exceptions déclenchées par les actions
-// des fenêtres.
-
 using HeroAcademy.BusinessLogic;
 
 namespace HeroAcademy.Presentation;
 
 internal static class Messages
 {
+    // Action représente une méthode sans paramètre, par exemple SaveCurrent.
+    // Les fenêtres partagent ce try/catch et peuvent vérifier si l'opération a réussi.
     public static bool Run(Action action)
     {
         try
@@ -24,16 +22,23 @@ internal static class Messages
 
     public static void Show(Exception exception)
     {
-        // Le type d’exception détermine le titre et l’icône du message présenté à l’utilisateur.
-        bool rule = exception is BusinessRuleException;
-        MessageBox.Show(exception.Message, rule ? "Please review the academy rules" : "Academy error",
-        MessageBoxButtons.OK, rule ? MessageBoxIcon.Warning : MessageBoxIcon.Error);
+        // Un avertissement invite à corriger la fiche. Une erreur signale un problème technique.
+        if (exception is BusinessRuleException)
+        {
+            MessageBox.Show(exception.Message, "Please review the academy rules",
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+        else
+        {
+            MessageBox.Show(exception.Message, "Academy error",
+                MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
     }
 
-    // Renvoie vrai uniquement après la confirmation explicite dans la boîte de dialogue.
     public static bool ConfirmDelete(string description)
     {
-        return MessageBox.Show("Delete " + description + "?", "Confirm deletion",
-        MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
+        DialogResult answer = MessageBox.Show("Delete " + description + "?", "Confirm deletion",
+            MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+        return answer == DialogResult.Yes;
     }
 }
