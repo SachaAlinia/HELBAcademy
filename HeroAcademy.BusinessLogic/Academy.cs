@@ -1,14 +1,11 @@
-// BusinessLogic / Academy.cs
-// Construit les services utilisés par les fenêtres. Tous reçoivent le même DataStore.
-
 using HeroAcademy.DataAccess;
 
 namespace HeroAcademy.BusinessLogic;
 
+// Point d'entrée métier. Toutes les fenêtres reçoivent la même académie.
 public sealed class Academy
 {
-    // Les propriétés suivantes donnent aux fenêtres un point d’accès à chaque service de
-    // l’académie.
+    // Par exemple, la fiche des mentors appelle academy.Mentors.Search pour filtrer sa grille.
     public MentorService Mentors { get; }
     public DisciplineService Disciplines { get; }
     public VenueService Venues { get; }
@@ -19,7 +16,7 @@ public sealed class Academy
 
     public Academy(string dataDirectory)
     {
-        // Les services créés ci-dessous partagent les mêmes dépôts.
+        // Un seul DataStore permet aux services de travailler sur les mêmes fichiers.
         var store = new DataStore(dataDirectory);
         Mentors = new MentorService(store);
         Disciplines = new DisciplineService(store);

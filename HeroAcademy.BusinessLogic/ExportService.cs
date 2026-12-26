@@ -1,18 +1,21 @@
-// BusinessLogic / ExportService.cs
-// Prépare un horaire par mentor, puis confie les lignes de chaque feuille de route à CsvFile.
-
 using System.Globalization;
 using System.Text;
 using HeroAcademy.DataAccess;
 using HeroAcademy.Models;
+
 namespace HeroAcademy.BusinessLogic;
 
+// F7. Le service prépare un tableau par mentor. CsvFile réalise l'écriture sur disque.
 public sealed class ExportService
 {
     private const string RoadmapPrefix = "feuille_de_route_";
     private static readonly string[] FrenchDays = { "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi" };
     private readonly DataStore _store;
-    public ExportService(DataStore store) { _store = store; }
+
+    public ExportService(DataStore store)
+    {
+        _store = store;
+    }
 
     public bool HasExistingRoadmaps(string folder)
     {
@@ -23,68 +26,105 @@ public sealed class ExportService
     public int ExportMentorSchedules(string folder)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(folder);
+        List<Mentor> mentors = _store.Mentors.GetAll();
         List<Discipline> disciplines = _store.Disciplines.GetAll();
         List<Venue> venues = _store.Venues.GetAll();
-        List<Training> trainings = _store.Trainings.GetAll();
-        int count = 0;
-        // La comparaison ignore la casse pour repérer les noms équivalents.
-        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (Mentor mentor in _store.Mentors.GetAll())
+        var planned = new List<TrainingView>();
+
+        // Le même objet d'affichage fournit les noms au calendrier et à Excel.
+        foreach (Training session in _store.Trainings.GetAll())
         {
-            // Deux mentors peuvent produire le même nom de fichier après nettoyage.
-            // L’identifiant permet de les distinguer.
-            string baseName = RoadmapPrefix + SafeName(mentor.Name);
-            string fileName = baseName + ".csv";
-            if (!names.Add(fileName))
+            if (!session.IsCancelled)
             {
-                fileName = baseName + "_" + mentor.Id + ".csv";
-                int suffix = 2;
-                while (!names.Add(fileName)) fileName = baseName + "_" + mentor.Id + "_" + suffix++ + ".csv";
+                var view = new TrainingView(session, mentors, disciplines, venues);
+                view.InsertInOrder(planned, sortByEndTime: false);
             }
-            var selected = new List<Training>();
-            foreach (Training training in trainings)
-            {
-                if (training.IsCancelled || training.MentorId != mentor.Id) continue;
-                int index = 0;
-                while (index < selected.Count && ComesBefore(selected[index], training)) index++;
-                selected.Insert(index, training);
-            }
-            // L’en-tête est créé même pour un mentor sans séance planifiée.
-            var rows = new List<string[]> { new[] { "Jour", "Début", "Fin", "Discipline", "Lieu" } };
-            foreach (Training training in selected)
-            {
-                string disciplineName = $"[Missing discipline #{training.DisciplineId}]";
-                string venueName = $"[Missing venue #{training.VenueId}]";
-                foreach (Discipline discipline in disciplines) if (discipline.Id == training.DisciplineId) disciplineName = discipline.Name;
-                foreach (Venue venue in venues) if (venue.Id == training.VenueId) venueName = venue.Name;
-                rows.Add(new[] { FrenchDays[(int)training.WeekDay], training.StartTime.ToString("HH:mm", CultureInfo.InvariantCulture), training.EndTime.ToString("HH:mm", CultureInfo.InvariantCulture), disciplineName, venueName });
-            }
-            CsvFile.Write(Path.Combine(folder, fileName), rows);
-            count++;
         }
-        return count;
+
+        // Même sans séance, un mentor reçoit une feuille qui contient l'en-tête.
+        // La comparaison ignore la casse pour repérer les noms équivalents sous Windows.
+        var usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (Mentor mentor in mentors)
+        {
+            string fileName = UniqueFileName(mentor, usedNames);
+            List<string[]> rows = RowsForMentor(mentor.Id, planned);
+            CsvFile.Write(Path.Combine(folder, fileName), rows);
+        }
+        return mentors.Count;
     }
 
-    private static bool ComesBefore(Training first, Training second)
+    private static List<string[]> RowsForMentor(int mentorId, List<TrainingView> sessions)
     {
-        if (first.WeekDay != second.WeekDay) return first.WeekDay < second.WeekDay;
-        if (first.StartTime != second.StartTime) return first.StartTime < second.StartTime;
-        return first.Id < second.Id;
+        var rows = new List<string[]>();
+        rows.Add(new[] { "Jour", "Début", "Fin", "Discipline", "Lieu" });
+
+        foreach (TrainingView session in sessions)
+        {
+            if (session.MentorId != mentorId)
+            {
+                continue;
+            }
+
+            rows.Add(new[]
+            {
+                FrenchDays[(int)session.WeekDay],
+                session.StartTime.ToString("HH:mm", CultureInfo.InvariantCulture),
+                session.EndTime.ToString("HH:mm", CultureInfo.InvariantCulture),
+                session.DisciplineName,
+                session.VenueName
+            });
+        }
+        return rows;
     }
 
-    // Rend le nom du mentor utilisable dans un nom de fichier Windows.
+    private static string UniqueFileName(Mentor mentor, HashSet<string> usedNames)
+    {
+        // Par exemple, A/B et A:B deviennent tous les deux A_B.
+        // On ajoute l'identifiant au second nom pour préserver les deux fichiers.
+        string baseName = RoadmapPrefix + SafeName(mentor.Name);
+        string fileName = baseName + ".csv";
+        if (usedNames.Contains(fileName))
+        {
+            baseName += "_" + mentor.Id;
+            fileName = baseName + ".csv";
+            int suffix = 2;
+            while (usedNames.Contains(fileName))
+            {
+                fileName = baseName + "_" + suffix + ".csv";
+                suffix++;
+            }
+        }
+
+        usedNames.Add(fileName);
+        return fileName;
+    }
+
     private static string SafeName(string name)
     {
+        // Les caractères interdits dans un nom de fichier Windows sont remplacés
+        // même si le test s'exécute sur un autre système.
         var output = new StringBuilder();
         foreach (char character in name)
         {
-            // Use Windows rules even when exporting on another operating system.
-            if (character < 32 || "<>:\"/\\|?*".Contains(character)) output.Append('_');
-            else output.Append(character);
+            if (character < 32 || "<>:\"/\\|?*".Contains(character))
+            {
+                output.Append('_');
+            }
+            else
+            {
+                output.Append(character);
+            }
         }
+
         string result = output.ToString().Trim().TrimEnd('.');
-        if (result.Length == 0) result = "mentor";
-        if (result.Length > 100) result = result.Substring(0, 100).TrimEnd('.');
+        if (result.Length == 0)
+        {
+            return "mentor";
+        }
+        if (result.Length > 100)
+        {
+            return result.Substring(0, 100).TrimEnd('.');
+        }
         return result;
     }
 }
