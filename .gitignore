@@ -5,3 +5,5 @@ TestResults/
 *.user
 *.suo
 .DS_Store
+/output/HELBAcademy.zip
+/output/pdf/Fiche-oral.pdf
