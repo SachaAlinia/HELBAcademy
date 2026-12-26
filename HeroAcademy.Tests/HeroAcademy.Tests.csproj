@@ -16,6 +16,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../HeroAcademy.BusinessLogic/HeroAcademy.BusinessLogic.csproj" />
+    <!-- Les tests travaillent sur des copies des données de démonstration. -->
     <None Include="../HeroAcademy.Presentation/Data/*.json" Link="SeedData/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

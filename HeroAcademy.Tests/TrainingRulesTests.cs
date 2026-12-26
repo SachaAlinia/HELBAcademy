@@ -1,26 +1,21 @@
-// Tests / TrainingRulesTests.cs
-// Met les règles de planification à l’épreuve, notamment les limites exactes, les conflits et le
-// cumul des erreurs.
-
-using HeroAcademy.BusinessLogic;
 using HeroAcademy.Models;
 using Xunit;
 
 namespace HeroAcademy.Tests;
 
+// R1 à R7. Chaque scénario change une condition puis vérifie la décision du service.
 public sealed class TrainingRulesTests : AcademyTestBase
 {
-    // La fin de la première séance peut coïncider exactement avec le début de la suivante.
     [Fact]
     public void ConsecutiveSessionsInSameVenueAreAccepted()
     {
+        // La fin du premier créneau est exactement le début du suivant.
         Schedule(Session("10:00", "12:00"));
         Schedule(Session("12:00", "14:00"));
         Assert.Equal(2, Academy.Trainings.GetAll().Count);
     }
 
-    // Les créneaux partiellement superposés ou inclus les uns dans les autres réservent le même
-    // lieu.
+    // Même un chevauchement partiel suffit à bloquer le lieu.
     [Theory]
     [InlineData("10:30", "11:30")]
     [InlineData("09:00", "13:00")]
@@ -28,8 +23,7 @@ public sealed class TrainingRulesTests : AcademyTestBase
     public void VenueRejectsEveryKindOfOverlap(string start, string end)
     {
         Schedule(Session());
-        var error = Assert.Throws<BusinessRuleException>(() => Schedule(Session(start, end, mentor: 2)));
-        Assert.Contains("R2", error.Message);
+        AssertScheduleRejected(Session(start, end, mentor: 2), "R2:");
     }
 
     // Changer de lieu laisse subsister le conflit si le même mentor enseigne aux deux séances.
@@ -37,12 +31,10 @@ public sealed class TrainingRulesTests : AcademyTestBase
     public void MentorCannotOverlapInDifferentVenues()
     {
         Schedule(Session());
-        var error = Assert.Throws<BusinessRuleException>(() => Schedule(Session("11:00", "13:00", venue: 2)));
-        Assert.Contains("R3", error.Message);
+        AssertScheduleRejected(Session("11:00", "13:00", venue: 2), "R3:");
     }
 
-    // Le jour fait partie du créneau : les mêmes ressources peuvent être réutilisées le
-    // lendemain.
+    // Le lendemain, les mêmes ressources sont à nouveau disponibles pour ce créneau.
     [Fact]
     public void SameResourcesAtSameTimeOnAnotherDayAreAccepted()
     {
@@ -55,17 +47,17 @@ public sealed class TrainingRulesTests : AcademyTestBase
     [Fact]
     public void VenueCapacityBelowApprenticesIsRejected()
     {
-        var venue = Academy.Venues.GetById(1)!;
+        var venue = GetVenue(1);
         venue.Capacity = 19;
         Academy.Venues.Update(venue);
-        Assert.Contains("R4", Assert.Throws<BusinessRuleException>(() => Schedule(Session())).Message);
+        AssertScheduleRejected(Session(), "R4:");
     }
 
     // Une place par apprenti suffit, y compris à la limite exacte.
     [Fact]
     public void ExactVenueCapacityIsAccepted()
     {
-        var venue = Academy.Venues.GetById(1)!;
+        var venue = GetVenue(1);
         venue.Capacity = 20;
         Academy.Venues.Update(venue);
         Schedule(Session());
@@ -76,10 +68,10 @@ public sealed class TrainingRulesTests : AcademyTestBase
     [Fact]
     public void WrongVenueTypeIsRejected()
     {
-        Assert.Contains("R5", Assert.Throws<BusinessRuleException>(() => Schedule(Session(venue: 3))).Message);
+        AssertScheduleRejected(Session(venue: 3), "R5:");
     }
 
-    // Les horaires fournis permettent de vérifier les bornes, la durée et les demi-heures.
+    // xUnit rejoue la même vérification R1 pour chaque paire d'heures.
     [Theory]
     [InlineData("07:30", "08:30")]
     [InlineData("17:30", "18:30")]
@@ -90,7 +82,7 @@ public sealed class TrainingRulesTests : AcademyTestBase
     [InlineData("10:00:01", "11:00")]
     public void InvalidHoursAreRejected(string start, string end)
     {
-        Assert.Contains("R1", Assert.Throws<BusinessRuleException>(() => Schedule(Session(start, end))).Message);
+        AssertScheduleRejected(Session(start, end), "R1:");
     }
 
     // Les valeurs exactement égales aux limites autorisées doivent passer la validation.
@@ -106,44 +98,40 @@ public sealed class TrainingRulesTests : AcademyTestBase
     public void WeeklyMentorEnduranceCannotBeExceeded()
     {
         Schedule(Session("08:00", "18:00"));
-        Assert.Contains("R6", Assert.Throws<BusinessRuleException>(() => Schedule(Session("08:00", "08:30", day: WeekDay.Tuesday))).Message);
+        AssertScheduleRejected(Session("08:00", "08:30", day: WeekDay.Tuesday), "R6:");
     }
 
     // Le plafond de la discipline s’applique au total hebdomadaire des séances.
     [Fact]
     public void WeeklyDisciplineHoursCannotBeExceeded()
     {
-        var discipline = Academy.Disciplines.GetById(1)!;
+        var discipline = GetDiscipline(1);
         discipline.HoursPerWeek = 2m;
         Academy.Disciplines.Update(discipline);
         Schedule(Session());
-        Assert.Contains("R7", Assert.Throws<BusinessRuleException>(() => Schedule(Session("12:00", "12:30", mentor: 2))).Message);
+        AssertScheduleRejected(Session("12:00", "12:30", mentor: 2), "R7:");
     }
 
-    // Une modification remplace une séance existante : sa durée ancienne doit être exclue du
-    // calcul.
     [Fact]
     public void UpdatingSessionDoesNotConflictWithItselfOrDoubleCountHours()
     {
         int id = Schedule(Session("08:00", "18:00"));
-        Academy.Trainings.Update(Academy.Trainings.GetById(id)!);
+        // La journée est déjà pleine. Si le code comptait deux fois la séance, R6 échouerait.
+        Academy.Trainings.Update(GetTraining(id));
         Assert.Equal(10m, Academy.Mentors.PlannedHours(1));
         Assert.Single(Academy.Trainings.GetAll());
     }
 
-    // Une seule tentative invalide peut rendre plusieurs motifs et doit laisser le dépôt intact.
     [Fact]
     public void IndependentErrorsAreReportedTogetherAndNothingIsSaved()
     {
         Schedule(Session());
-        var discipline = Academy.Disciplines.GetById(2)!;
+        var discipline = GetDiscipline(2);
         discipline.Apprentices = 50;
         Academy.Disciplines.Update(discipline);
-        var error = Assert.Throws<BusinessRuleException>(() => Schedule(Session("10:15", "11:00", discipline: 2)));
-        Assert.Contains("R1", error.Message);
-        Assert.Contains("R2", error.Message);
-        Assert.Contains("R3", error.Message);
-        Assert.Contains("R4", error.Message);
+        // Une seule tentative cumule heure invalide, lieu et mentor occupés et capacité insuffisante.
+        var session = Session("10:15", "11:00", discipline: 2);
+        AssertScheduleRejected(session, "R1:", "R2:", "R3:", "R4:");
         Assert.Single(Academy.Trainings.GetAll());
     }
 
@@ -151,36 +139,30 @@ public sealed class TrainingRulesTests : AcademyTestBase
     [Fact]
     public void MissingReferenceIsRejectedWithoutSaving()
     {
-        Assert.Throws<BusinessRuleException>(() => Schedule(Session(mentor: 999)));
+        AssertScheduleRejected(Session(mentor: 999), "R3:");
         Assert.Empty(Academy.Trainings.GetAll());
     }
 
     [Fact]
     public void MissingMentorDoesNotHideVenueAndDisciplineErrors()
     {
-        var library = Academy.Venues.GetById(3)!;
+        var library = GetVenue(3);
         library.Capacity = 19;
         Academy.Venues.Update(library);
-        var libraryDiscipline = Academy.Disciplines.GetById(2)!;
+        var libraryDiscipline = GetDiscipline(2);
         libraryDiscipline.RequiredVenue = VenueType.Library;
         libraryDiscipline.Apprentices = 10;
         Academy.Disciplines.Update(libraryDiscipline);
         Schedule(Session(mentor: 2, venue: 3, discipline: 2));
 
-        var arenaDiscipline = Academy.Disciplines.GetById(1)!;
+        var arenaDiscipline = GetDiscipline(1);
         arenaDiscipline.HoursPerWeek = 2m;
         Academy.Disciplines.Update(arenaDiscipline);
         Schedule(Session("08:00", "10:00"));
 
-        var error = Assert.Throws<BusinessRuleException>(ScheduleWithMissingMentor);
-        Assert.Contains("R2:", error.Message);
-        Assert.Contains("R3: Select an existing mentor.", error.Message);
-        Assert.Contains("R4:", error.Message);
-        Assert.Contains("R5:", error.Message);
-        Assert.Contains("R7:", error.Message);
+        var session = Session(mentor: 999, venue: 3);
+        AssertScheduleRejected(session, "R2:", "R3: Select an existing mentor.", "R4:", "R5:", "R7:");
         Assert.Equal(2, Academy.Trainings.GetAll().Count);
-
-        void ScheduleWithMissingMentor() { Academy.Trainings.Schedule(Session(mentor: 999, venue: 3)); }
     }
 
     [Fact]
@@ -188,12 +170,7 @@ public sealed class TrainingRulesTests : AcademyTestBase
     {
         Schedule(Session("08:00", "18:00"));
 
-        var error = Assert.Throws<BusinessRuleException>(ScheduleWithMissingVenue);
-        Assert.Contains("R2: Select an existing venue.", error.Message);
-        Assert.Contains("R3:", error.Message);
-        Assert.Contains("R6:", error.Message);
+        AssertScheduleRejected(Session(venue: 999), "R2: Select an existing venue.", "R3:", "R6:");
         Assert.Single(Academy.Trainings.GetAll());
-
-        void ScheduleWithMissingVenue() { Academy.Trainings.Schedule(Session(venue: 999)); }
     }
 }

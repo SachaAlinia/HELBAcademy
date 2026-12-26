@@ -1,16 +1,11 @@
-// Tests / CalendarSummaryTests.cs
-// Vérifie les compteurs du calendrier filtré et le total des heures quand les séances annulées
-// sont visibles.
-
 using HeroAcademy.BusinessLogic;
 using Xunit;
 
 namespace HeroAcademy.Tests;
 
+// Le bilan doit correspondre aux séances visibles pour chacun des trois filtres de F5.
 public sealed class CalendarSummaryTests : AcademyTestBase
 {
-    // Afficher les séances annulées doit changer le compteur visible tout en gardant le même
-    // total d’heures planifiées.
     [Theory]
     [InlineData(CalendarScope.Mentor)]
     [InlineData(CalendarScope.Venue)]
@@ -30,6 +25,7 @@ public sealed class CalendarSummaryTests : AcademyTestBase
         Assert.Equal(0, activeOnly.CancelledCount);
         Assert.Equal(1.5m, activeOnly.PlannedHours);
 
+        // La séance grise s'ajoute au compteur des annulations, le total d'heures reste à 1,5.
         var includingCancelled = Academy.Trainings.GetCalendarSnapshot(scope, entityId: 1, showCancelled: true);
         Assert.Equal(2, includingCancelled.Sessions.Count);
         Assert.Equal(planned, includingCancelled.Sessions[0].Id);

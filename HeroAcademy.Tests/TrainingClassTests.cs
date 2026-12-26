@@ -4,35 +4,40 @@ using Xunit;
 
 namespace HeroAcademy.Tests;
 
+// R11 concerne la classe du mentor et celle de la discipline, même après une modification.
 public sealed class TrainingClassTests : AcademyTestBase
 {
     [Fact]
     public void SchedulingRequiresTheMentorAndDisciplineToMatch()
     {
-        var mentor = Academy.Mentors.GetById(2)!;
+        Mentor mentor = GetMentor(2);
         mentor.HeroClass = HeroClass.Mage;
         Academy.Mentors.Update(mentor);
 
-        Assert.Contains("R11", Assert.Throws<BusinessRuleException>(ScheduleWithMage).Message);
+        AssertScheduleRejected(Session(mentor: mentor.Id), "R11:");
         Assert.Empty(Academy.Trainings.GetAll());
-
-        void ScheduleWithMage() { Academy.Trainings.Schedule(Session(mentor: mentor.Id)); }
     }
 
     [Fact]
     public void EditingCannotSwapAnActiveSessionToAnIncompatibleMentor()
     {
         int id = Schedule(Session());
-        var mentor = Academy.Mentors.GetById(2)!;
+        Mentor mentor = GetMentor(2);
         mentor.HeroClass = HeroClass.Mage;
         Academy.Mentors.Update(mentor);
-        var edited = Academy.Trainings.GetById(id)!;
+        Training edited = GetTraining(id);
         edited.MentorId = mentor.Id;
 
-        Assert.Contains("R11", Assert.Throws<BusinessRuleException>(UpdateSession).Message);
-        Assert.Equal(1, Academy.Trainings.GetById(id)!.MentorId);
-
-        void UpdateSession() { Academy.Trainings.Update(edited); }
+        try
+        {
+            Academy.Trainings.Update(edited);
+            Assert.Fail("An incompatible mentor should be rejected.");
+        }
+        catch (BusinessRuleException error)
+        {
+            Assert.Contains("R11:", error.Message);
+        }
+        Assert.Equal(1, GetTraining(id).MentorId);
     }
 
     [Theory]
@@ -41,31 +46,46 @@ public sealed class TrainingClassTests : AcademyTestBase
     public void CatalogClassChangesMayInvalidateCancelledButNotActiveSessions(bool changeMentor)
     {
         int id = Schedule(Session());
-        Assert.Contains("R11", Assert.Throws<BusinessRuleException>(ChangeClass).Message);
-        Assert.Equal(HeroClass.Warrior, Academy.Mentors.GetById(1)!.HeroClass);
-        Assert.Equal(HeroClass.Warrior, Academy.Disciplines.GetById(1)!.HeroClass);
-
-        Academy.Trainings.Cancel(id, "Maintenance.");
-        ChangeClass();
-        Assert.Contains("R11", Assert.Throws<BusinessRuleException>(ReactivateSession).Message);
-        Assert.True(Academy.Trainings.GetById(id)!.IsCancelled);
-
-        void ChangeClass()
+        try
         {
-            if (changeMentor)
-            {
-                var mentor = Academy.Mentors.GetById(1)!;
-                mentor.HeroClass = HeroClass.Mage;
-                Academy.Mentors.Update(mentor);
-            }
-            else
-            {
-                var discipline = Academy.Disciplines.GetById(1)!;
-                discipline.HeroClass = HeroClass.Mage;
-                Academy.Disciplines.Update(discipline);
-            }
+            ChangeClass(changeMentor);
+            Assert.Fail("An active training session still needs this class.");
         }
+        catch (BusinessRuleException error)
+        {
+            Assert.Contains("R11:", error.Message);
+        }
+        Assert.Equal(HeroClass.Warrior, GetMentor(1).HeroClass);
+        Assert.Equal(HeroClass.Warrior, GetDiscipline(1).HeroClass);
 
-        void ReactivateSession() { Academy.Trainings.Reactivate(id); }
+        // Le changement devient possible après annulation. Réactiver doit alors échouer.
+        Academy.Trainings.Cancel(id, "Maintenance.");
+        ChangeClass(changeMentor);
+        try
+        {
+            Academy.Trainings.Reactivate(id);
+            Assert.Fail("The session has become incompatible.");
+        }
+        catch (BusinessRuleException error)
+        {
+            Assert.Contains("R11:", error.Message);
+        }
+        Assert.True(GetTraining(id).IsCancelled);
+    }
+
+    private void ChangeClass(bool changeMentor)
+    {
+        if (changeMentor)
+        {
+            Mentor mentor = GetMentor(1);
+            mentor.HeroClass = HeroClass.Mage;
+            Academy.Mentors.Update(mentor);
+        }
+        else
+        {
+            Discipline discipline = GetDiscipline(1);
+            discipline.HeroClass = HeroClass.Mage;
+            Academy.Disciplines.Update(discipline);
+        }
     }
 }
