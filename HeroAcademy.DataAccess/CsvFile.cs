@@ -1,17 +1,15 @@
-// DataAccess / CsvFile.cs
-// Écrit les feuilles de route en CSV lisible par Excel et détecte les exports déjà présents.
-
 using System.Text;
+
 namespace HeroAcademy.DataAccess;
 
+// F7. Le service fournit les lignes dans l'ordre voulu. Le dépôt s'occupe du format Excel.
 public static class CsvFile
 {
     public static bool ExistsMatching(string folder, string searchPattern)
     {
         try
         {
-            using IEnumerator<string> files = Directory.EnumerateFiles(folder, searchPattern).GetEnumerator();
-            return files.MoveNext();
+            return Directory.GetFiles(folder, searchPattern).Length > 0;
         }
         catch (DirectoryNotFoundException)
         {
@@ -24,34 +22,41 @@ public static class CsvFile
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         ArgumentNullException.ThrowIfNull(rows);
         string fullPath = Path.GetFullPath(path);
-        Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
+        string? directory = Path.GetDirectoryName(fullPath);
+        if (directory != null)
+        {
+            Directory.CreateDirectory(directory);
+        }
+
         var output = new StringBuilder();
         foreach (string[] row in rows)
         {
-            for (int column = 0; column < row.Length; column++)
+            var cells = new List<string>();
+            foreach (string value in row)
             {
-                if (column > 0) output.Append(';');
-                output.Append(Cell(row[column]));
+                cells.Add(Cell(value));
             }
+            output.Append(string.Join(";", cells));
             output.Append("\r\n");
         }
-        // Écrire d’abord dans un fichier temporaire permet de remplacer la destination après une
-        // écriture complète.
-        string temporaryPath = fullPath + ".tmp";
-        try
-        {
-            File.WriteAllText(temporaryPath, output.ToString(), new UTF8Encoding(true));
-            File.Move(temporaryPath, fullPath, true);
-        }
-        finally { if (File.Exists(temporaryPath)) File.Delete(temporaryPath); }
+
+        // La marque BOM permet à Excel de reconnaître l'UTF-8 et d'afficher les accents.
+        var utf8WithBom = new UTF8Encoding(encoderShouldEmitUTF8Identifier: true);
+        SafeFile.Write(fullPath, output.ToString(), utf8WithBom);
     }
 
     private static string Cell(string value)
     {
-        // Quote CSV metacharacters and neutralize spreadsheet formula prefixes,
-        // including prefixes concealed by whitespace, tabs or line breaks.
+        // Un nom qui commence par =, +, - ou @ pourrait être interprété comme une formule.
         string trimmed = value.TrimStart();
-        if (trimmed.Length > 0 && (trimmed[0] == '=' || trimmed[0] == '+' || trimmed[0] == '-' || trimmed[0] == '@')) value = "'" + value;
-        return "\"" + value.Replace("\"", "\"\"") + "\"";
+        if (trimmed.Length > 0 && "=+-@".Contains(trimmed[0]))
+        {
+            value = "'" + value;
+        }
+
+        // Les guillemets protègent les points-virgules du texte. Un guillemet
+        // à l'intérieur d'une cellule doit lui-même être doublé.
+        string escaped = value.Replace("\"", "\"\"");
+        return "\"" + escaped + "\"";
     }
 }
